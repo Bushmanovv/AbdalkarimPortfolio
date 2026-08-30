@@ -3,9 +3,12 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
+import { FocusBar } from "@/components/focus/FocusBar";
+import { useFocus } from "@/components/focus/useFocus";
 import { ProjectGrids } from "@/components/projects/ProjectGrids";
 import { promptUser } from "@/data/profile";
 import { projectFilters } from "@/data/projects";
+import { matchesFocus, orderProjects } from "@/lib/focus";
 import type { Project } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +38,7 @@ export function ProjectExplorer({ featured, labs }: ProjectExplorerProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { focus } = useFocus();
 
   const param = searchParams.get("filter");
   const filter: FilterId = isFilterId(param) ? param : "all";
@@ -52,25 +56,31 @@ export function ProjectExplorer({ featured, labs }: ProjectExplorerProps) {
     });
   }
 
+  /**
+   * Filter and focus compose, and they are not the same operation: the filter
+   * decides which projects are on the page, the focus decides what order they
+   * appear in. Focus never subtracts.
+   */
   const { visibleFeatured, visibleLabs } = useMemo(() => {
-    if (filter === "all") {
-      return { visibleFeatured: featured, visibleLabs: labs };
-    }
     const match = (p: Project) =>
+      filter === "all" ||
       p.category.includes(filter as Project["category"][number]);
+
     return {
-      visibleFeatured: featured.filter(match),
-      visibleLabs: labs.filter(match),
+      visibleFeatured: orderProjects(featured.filter(match), focus),
+      visibleLabs: orderProjects(labs.filter(match), focus),
     };
-  }, [filter, featured, labs]);
+  }, [filter, featured, labs, focus]);
 
   const total = visibleFeatured.length + visibleLabs.length;
 
   return (
     <>
+      <FocusBar className="mt-10" />
+
       {/* Filter bar rendered as command arguments. Omitted from print: they
           are controls, and a control is dead weight on paper. */}
-      <div data-print="omit" className="mt-10">
+      <div data-print="omit" className="mt-8">
         <p className="mb-3 font-mono text-[11px] tracking-[0.16em] text-fg-muted">
           FILTER
         </p>
@@ -111,6 +121,7 @@ export function ProjectExplorer({ featured, labs }: ProjectExplorerProps) {
           </span>
           <span className="text-fg">
             projects{filter === "all" ? "" : ` --filter ${filter}`}
+            {focus.id === "all" ? "" : ` --focus ${focus.id}`}
           </span>
           <span className="text-fg-muted">
             {"  "}— {total} {total === 1 ? "result" : "results"}
@@ -124,7 +135,11 @@ export function ProjectExplorer({ featured, labs }: ProjectExplorerProps) {
         </p>
       ) : null}
 
-      <ProjectGrids featured={visibleFeatured} labs={visibleLabs} />
+      <ProjectGrids
+        featured={visibleFeatured}
+        labs={visibleLabs}
+        isHighlighted={(project) => matchesFocus(project, focus)}
+      />
     </>
   );
 }

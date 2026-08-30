@@ -11,7 +11,17 @@ export type Domain =
   | "computer-vision"
   | "embedded"
   | "verification"
+  | "digital-design"
   | "academic";
+
+/**
+ * Honest delivery state of a project or of one section inside it.
+ *
+ * The point of this type is to stop half-built work reading as finished:
+ * anything not `completed` renders a visible badge, and planned content is
+ * written in the future tense wherever it appears.
+ */
+export type ProjectStatus = "completed" | "in-development" | "planned";
 
 /** Accent role used to colour a tag or node. Kept semantic, not decorative. */
 export type Accent = "green" | "cyan" | "purple" | "yellow" | "neutral";
@@ -34,6 +44,11 @@ export interface ArchitectureNode {
 export interface ProjectSection {
   /** Section heading, e.g. "PROBLEM". Numbering is applied at render time. */
   title: string;
+  /**
+   * Marks a section that describes planned rather than delivered work. Renders
+   * a badge beside the heading so the distinction survives skim-reading.
+   */
+  status?: ProjectStatus;
   /** Prose paragraphs. */
   body?: string[];
   /** Bulleted engineering points. */
@@ -52,6 +67,15 @@ export interface Project {
   shortTitle?: string;
 
   featured: boolean;
+
+  /**
+   * Delivery state. Absent is treated as `completed` — every entry that
+   * predates the status system is finished work.
+   */
+  status?: ProjectStatus;
+
+  /** One line qualifying the status, e.g. what is done vs. what is not. */
+  statusNote?: string;
 
   /**
    * Hidden from the rendered site. Used for projects that are real but for
@@ -133,12 +157,25 @@ export interface LanguageProficiency {
   level: string;
 }
 
+/** A themed slice of the coursework list, used to group the transcript. */
+export interface CourseworkGroup {
+  label: string;
+  accent: Accent;
+  items: string[];
+}
+
 export interface Education {
   institution: string;
   degree: string;
   year: string;
   location: string;
+  /** Flat list — every course, in one array. Consumed by the terminal. */
   coursework: string[];
+  /**
+   * The same courses grouped for display. Optional: the education page falls
+   * back to the flat list when this is absent.
+   */
+  courseworkGroups?: CourseworkGroup[];
 }
 
 export interface NavItem {

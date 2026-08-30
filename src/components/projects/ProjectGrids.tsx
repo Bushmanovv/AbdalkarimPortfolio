@@ -4,6 +4,8 @@ import type { Project } from "@/types";
 interface ProjectGridsProps {
   featured: Project[];
   labs: Project[];
+  /** Optional focus predicate — emphasis only, never a filter. */
+  isHighlighted?: (project: Project) => boolean;
 }
 
 /**
@@ -13,7 +15,11 @@ interface ProjectGridsProps {
  * in for it during prerender — so the complete project list is in the served
  * HTML whether or not the filter bar has hydrated.
  */
-export function ProjectGrids({ featured, labs }: ProjectGridsProps) {
+export function ProjectGrids({
+  featured,
+  labs,
+  isHighlighted,
+}: ProjectGridsProps) {
   return (
     <>
       {featured.length > 0 ? (
@@ -31,6 +37,7 @@ export function ProjectGrids({ featured, labs }: ProjectGridsProps) {
                 project={project}
                 index={i + 1}
                 variant="featured"
+                highlighted={isHighlighted?.(project) ?? false}
               />
             ))}
           </div>
@@ -55,6 +62,7 @@ export function ProjectGrids({ featured, labs }: ProjectGridsProps) {
                 key={project.slug}
                 project={project}
                 index={featured.length + i + 1}
+                highlighted={isHighlighted?.(project) ?? false}
               />
             ))}
           </div>

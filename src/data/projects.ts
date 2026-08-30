@@ -22,6 +22,7 @@ export const projects: Project[] = [
   // ───────────────────────────────────────────────────────────── FEATURED ──
   {
     slug: "eeg-prosthetic-hand",
+    status: "completed",
     title: "EEG-Based Artifact Recognition & Prosthetic Hand Control",
     shortTitle: "EEG → Prosthetic Hand",
     featured: true,
@@ -41,8 +42,11 @@ export const projects: Project[] = [
       "ESP32",
       "Embedded Linux",
       "C++",
-      "TCP",
+      "TCP/IP",
       "UART",
+      "Real-Time Systems",
+      "Hardware Integration",
+      "PlatformIO",
       "EDF",
     ],
     metrics: [
@@ -153,6 +157,7 @@ export const projects: Project[] = [
 
   {
     slug: "ai-clinic-secretary",
+    status: "completed",
     title: "AI Clinic Secretary — Arabic Medical Assistant",
     shortTitle: "AI Clinic Secretary",
     featured: true,
@@ -220,6 +225,7 @@ export const projects: Project[] = [
 
   {
     slug: "ai-code-review-assistant",
+    status: "completed",
     title: "AI Code Review Assistant",
     shortTitle: "AI Code Review",
     featured: true,
@@ -276,9 +282,551 @@ export const projects: Project[] = [
     github: "",
   },
 
+  {
+    slug: "5-stage-pipelined-risc",
+    title: "5-Stage Pipelined RISC Processor",
+    shortTitle: "5-Stage RISC CPU",
+    featured: true,
+    status: "completed",
+    statusNote:
+      "RTL datapath and control path complete. A SystemVerilog verification environment is a separate, in-development effort — see the last section.",
+    category: ["digital-design"],
+    categoryLabel: "DIGITAL DESIGN",
+    role: "RTL design — datapath, control path and ISA",
+    description:
+      "16-bit 5-stage pipelined RISC processor implementing a custom 21-instruction ISA with separate instruction/data memories and a complete RTL datapath and control path.",
+    technologies: [
+      "Verilog",
+      "RTL",
+      "Computer Architecture",
+      "Pipelining",
+      "Digital Logic",
+    ],
+    metrics: [
+      { value: "16-BIT", label: "Architecture" },
+      { value: "21", label: "Instructions" },
+      { value: "5-STAGE", label: "Pipeline" },
+    ],
+    overview: [
+      "A 16-bit RISC processor designed from the instruction set upward: the ISA, the register file, the memory organisation, the five-stage pipeline and the control logic that drives it are all specified and implemented as RTL rather than adapted from an existing core.",
+      "The design follows a classic Harvard split — separate instruction and data memories — so the fetch stage and the memory stage can both access memory in the same cycle without arbitration, which is what makes a five-stage pipeline worth building at this scale.",
+    ],
+    problem: [
+      "A single-cycle processor is simple to reason about and wastes most of its hardware most of the time: the ALU idles during fetch, the memory ports idle during execute, and the clock period is set by the slowest complete instruction path.",
+      "Pipelining recovers that throughput, but it introduces the problems the rest of the design exists to answer — an instruction now reads registers that the instruction ahead of it has not written yet, and a taken branch is only discovered after the instructions behind it have already been fetched.",
+    ],
+    solution: [
+      "The datapath is split into five stages separated by pipeline registers, so five instructions are in flight at once and the clock period is set by the slowest single stage rather than the slowest whole instruction.",
+      "The instruction set is deliberately small and regular — 21 instructions across four formats — because a regular encoding means the control path can decode fields positionally instead of special-casing each opcode.",
+      "R0 is hardwired to zero, which is what lets a single ISA express register-to-register moves, comparisons against zero and no-ops without spending encoding space on dedicated instructions for them.",
+    ],
+    architecture: {
+      caption:
+        "The five-stage pipeline. Each boundary is a pipeline register carrying both data and the control bits the later stages still need.",
+      nodes: [
+        {
+          label: "IF — INSTRUCTION FETCH",
+          detail: "16-bit PC · instruction memory",
+          accent: "yellow",
+        },
+        {
+          label: "ID — INSTRUCTION DECODE",
+          detail: "register file read · control generation",
+          accent: "yellow",
+          branches: ["8 × 16-bit general-purpose registers — R0 hardwired to zero"],
+        },
+        {
+          label: "EX — EXECUTE",
+          detail: "ALU · branch resolution · address calculation",
+          accent: "yellow",
+        },
+        {
+          label: "MEM — MEMORY ACCESS",
+          detail: "data memory · byte-addressable · little-endian",
+          accent: "yellow",
+        },
+        {
+          label: "WB — WRITE BACK",
+          detail: "register file write",
+          accent: "green",
+        },
+      ],
+    },
+    sections: [
+      {
+        title: "INSTRUCTION SET",
+        body: [
+          "21 instructions across four formats. The formats exist to keep decoding positional: an opcode field always sits in the same place, and the fields after it are laid out so that register specifiers land in the same bit positions wherever they appear.",
+        ],
+        points: [
+          "R-type — register-to-register arithmetic and logical operations",
+          "I-type — immediate operands, loads and stores",
+          "J-type — unconditional jumps, CALL and RET",
+          "S-type — store-class encoding",
+          "Arithmetic and logical operations across the register file",
+          "Load and store against byte-addressable data memory",
+          "Conditional branches resolved in the execute stage",
+          "JMP for unconditional control transfer",
+          "CALL and RET for subroutine linkage",
+        ],
+      },
+      {
+        title: "ARCHITECTURAL STATE",
+        points: [
+          "16-bit architecture — data path, registers and program counter",
+          "8 × 16-bit general-purpose registers",
+          "R0 hardwired to zero, so writes to it are discarded and reads always return 0",
+          "16-bit program counter",
+          "Separate instruction and data memories (Harvard organisation)",
+          "Byte-addressable memory",
+          "Little-endian byte ordering",
+        ],
+      },
+      {
+        title: "DATAPATH",
+        body: [
+          "The datapath is the set of components an instruction physically flows through, and the pipeline registers between stages are what make that flow concurrent rather than sequential.",
+        ],
+        points: [
+          "Program counter with sequential increment and branch/jump override",
+          "Instruction memory read in the fetch stage",
+          "Register file with two read ports and one write port",
+          "Sign/zero extension for immediate operands",
+          "ALU performing the arithmetic, logical and comparison operations the ISA defines",
+          "Data memory port in the memory stage",
+          "Write-back multiplexer selecting between ALU result and loaded data",
+          "IF/ID, ID/EX, EX/MEM and MEM/WB pipeline registers carrying data and control forward",
+        ],
+      },
+      {
+        title: "CONTROL PATH",
+        body: [
+          "Control is generated once, in decode, and then travels down the pipeline alongside the data it applies to. A stage never re-decodes an instruction — it consumes the control bits handed to it by the register behind it.",
+        ],
+        points: [
+          "Opcode decoding into stage-by-stage control signals",
+          "ALU operation selection per instruction format",
+          "Register-write enable, gated so R0 is never written",
+          "Memory read/write enables for the load and store paths",
+          "Branch and jump control driving the PC source multiplexer",
+          "CALL/RET link-register handling",
+          "Control signals pipelined forward so each stage acts on its own instruction",
+        ],
+      },
+      {
+        title: "RTL IMPLEMENTATION",
+        points: [
+          "Written in Verilog as synthesisable RTL",
+          "Modular hierarchy — each pipeline stage, the register file, the ALU and the memories are separate modules",
+          "Structural top level wiring stages through explicit pipeline registers",
+          "Synchronous design driven by a single clock with a defined reset",
+        ],
+      },
+      {
+        title: "SIMULATION",
+        body: [
+          "Verification at this stage is directed simulation: hand-written assembly programs are assembled into the instruction memory image, run, and the architectural state is checked against what the program should produce.",
+        ],
+        points: [
+          "Directed test programs exercising each instruction format",
+          "Waveform inspection of the pipeline registers stage by stage",
+          "Register-file and data-memory state checked against expected results",
+          "Control-transfer sequences — branch, JMP, CALL and RET — verified by execution trace",
+        ],
+      },
+      {
+        title: "TOOLS",
+        points: [
+          "Verilog RTL",
+          "ModelSim / Questa for simulation and waveform analysis",
+          "Assembly test programs authored by hand",
+        ],
+      },
+      {
+        title: "VERIFICATION UPGRADE",
+        status: "in-development",
+        body: [
+          "The processor is verified today by directed simulation, which proves the design does what the test programs ask of it — but not that it holds up under stimulus nobody thought to write. Closing that gap is a separate piece of work, and none of it is implemented yet.",
+        ],
+        points: [
+          "Planned — a SystemVerilog verification environment around the existing RTL",
+          "Planned — constrained-random instruction sequence generation",
+          "Planned — SystemVerilog Assertions on the pipeline control and hazard paths",
+          "Planned — functional coverage over opcodes, formats and operand combinations",
+          "Planned — a scoreboard comparing architectural state against a reference model",
+          "Planned — an instruction-set reference model to check execution against",
+          "Planned — automated regression running the full test suite",
+          "Planned — directed hazard verification: RAW dependencies, load-use, and control hazards around taken branches",
+        ],
+      },
+    ],
+    // No public repository exists for this project under github.com/Bushmanovv.
+    // Add the URL here when one does — an empty string ships no link at all,
+    // which is the file's rule rather than a dead one.
+    github: "",
+  },
+
+  {
+    slug: "apb-uvm-verification",
+    title: "APB Peripheral Subsystem — UVM Verification",
+    shortTitle: "APB UVM Verification",
+    featured: true,
+    status: "in-development",
+    statusNote:
+      "Environment under construction. Everything below describes the target architecture and test plan — no results are claimed yet.",
+    category: ["verification", "digital-design"],
+    categoryLabel: "DIGITAL VERIFICATION · DIGITAL DESIGN",
+    role: "Verification engineer",
+    description:
+      "Reusable SystemVerilog/UVM verification environment for an APB-based peripheral subsystem, targeting protocol compliance, register behavior, corner cases and coverage closure.",
+    technologies: [
+      "SystemVerilog",
+      "UVM",
+      "APB",
+      "SVA",
+      "Constrained Random",
+      "Functional Coverage",
+      "Questa/ModelSim",
+    ],
+    overview: [
+      "A verification environment for a peripheral subsystem sitting behind an AMBA APB bus — GPIO, timer and UART blocks addressed through a shared bus interface.",
+      "The goal is a reusable UVM environment rather than a directed testbench: an agent that understands the APB protocol, sequences that describe intent instead of waveforms, and a scoreboard that decides pass or fail independently of the stimulus that produced it. The same agent should verify the next APB peripheral without being rewritten.",
+      "This project is in development. The sections below are the target architecture and test plan, not a report of completed work — nothing here claims a result that has not been measured.",
+    ],
+    problem: [
+      "A bus-connected peripheral fails in ways directed tests rarely reach: a transfer that arrives one cycle after reset deasserts, an access to an address no peripheral decodes, a wait state inserted at the moment the master expected completion.",
+      "Writing a directed test per case does not scale, and it only ever proves the cases somebody imagined. Constrained-random stimulus with functional coverage inverts that — the environment generates the space, and coverage reports which parts of it were actually reached.",
+    ],
+    solution: [
+      "Stimulus, checking and coverage are separated. Sequences decide what to drive, the driver turns transactions into APB pin activity, the monitor reconstructs transactions from the bus without cooperating with the driver, and the scoreboard compares what came back against a predictor.",
+      "Protocol rules that must hold on every cycle — the setup-to-access phase transition, PSEL/PENABLE ordering, address and control stability — belong in assertions rather than in the scoreboard, so a violation is reported at the cycle it occurs.",
+      "Coverage is defined as a cross rather than a list, so the environment reports which combinations of operation, peripheral, address validity, wait states and reset state have genuinely been exercised.",
+    ],
+    architecture: {
+      caption:
+        "Target UVM environment. The monitor observes the bus independently of the driver, so the scoreboard is never checking the stimulus against itself.",
+      nodes: [
+        { label: "TEST", detail: "test library · configuration", accent: "green" },
+        { label: "SEQUENCES", detail: "read · write · back-to-back · randomised", accent: "green" },
+        { label: "SEQUENCER", detail: "arbitrates sequence items", accent: "green" },
+        { label: "DRIVER", detail: "transaction → APB pin activity", accent: "green" },
+        { label: "APB INTERFACE", detail: "clocking block · modports", accent: "cyan" },
+        {
+          label: "DUT",
+          detail: "APB peripheral subsystem",
+          accent: "yellow",
+          branches: ["GPIO", "TIMER", "UART"],
+        },
+        { label: "MONITOR", detail: "reconstructs transactions from the bus", accent: "green" },
+        {
+          label: "SCOREBOARD + COVERAGE",
+          detail: "predictor comparison · functional coverage",
+          accent: "green",
+          branches: [
+            "SCOREBOARD — compares observed against predicted",
+            "COVERAGE — functional coverage collection",
+          ],
+        },
+      ],
+    },
+    sections: [
+      {
+        title: "TARGET DUT",
+        body: [
+          "Three memory-mapped peripherals behind a single APB bus. Each occupies its own address range, and the subsystem decodes the incoming address to select one of them.",
+        ],
+        points: [
+          "APB bus interface as the single access path to all three peripherals",
+          "GPIO — memory-mapped pin direction, output and input registers",
+          "TIMER — counter with configuration and status registers",
+          "UART — configuration and data registers",
+          "Address decoding routing each transfer to exactly one peripheral",
+        ],
+      },
+      {
+        title: "PLANNED VERIFICATION COMPONENTS",
+        status: "in-development",
+        points: [
+          "Planned — transaction / sequence item describing one APB transfer",
+          "Planned — sequence library built on that item",
+          "Planned — sequencer arbitrating between sequences",
+          "Planned — driver translating transactions into bus activity",
+          "Planned — monitor reconstructing transactions from the interface",
+          "Planned — agent packaging driver, sequencer and monitor",
+          "Planned — environment instantiating the agent, scoreboard and coverage",
+          "Planned — scoreboard comparing observed results against predictions",
+          "Planned — predictor / reference model of the register map",
+          "Planned — functional coverage model",
+          "Planned — SystemVerilog Assertions on the protocol",
+          "Planned — test library layered over the environment",
+        ],
+      },
+      {
+        title: "PLANNED TEST PLAN",
+        status: "in-development",
+        body: [
+          "The test list below is the plan the environment is being built against. None of these are passing yet, because the environment that would run them is still being written.",
+        ],
+        points: [
+          "APB read transfer",
+          "APB write transfer",
+          "Back-to-back transfers with no idle cycle between them",
+          "Randomised addresses across the decoded map",
+          "Randomised data patterns",
+          "Valid and invalid address accesses",
+          "Wait states inserted by the peripheral",
+          "Reset behaviour from idle",
+          "Reset asserted during an in-flight transfer",
+          "Peripheral address decoding — each range selects the right block",
+          "GPIO register accesses",
+          "Timer configuration and count behaviour",
+          "UART register behaviour",
+          "Register reset values",
+          "Protocol and address corner cases",
+        ],
+      },
+      {
+        title: "PLANNED ASSERTIONS",
+        status: "in-development",
+        points: [
+          "Planned — setup phase and access phase occur in the correct order",
+          "Planned — PSEL and PENABLE hold their required relationship across a transfer",
+          "Planned — address and control signals stay stable for the duration of a transfer",
+          "Planned — every transfer completes according to the protocol",
+          "Planned — wait-state behaviour holds the transfer without corrupting it",
+        ],
+      },
+      {
+        title: "PLANNED FUNCTIONAL COVERAGE",
+        status: "in-development",
+        body: [
+          "Coverage is specified as a cross, not a checklist — the question is which combinations were exercised, not which individual features were touched at least once.",
+        ],
+        points: [
+          "Operation — READ / WRITE",
+          "Peripheral — GPIO / TIMER / UART",
+          "Address validity — VALID / INVALID",
+          "Wait states — present / absent",
+          "Reset state — in reset / out of reset",
+          "Crossed together, so the report shows which combinations remain unhit",
+        ],
+      },
+      {
+        title: "PLANNED REGRESSION",
+        status: "in-development",
+        points: [
+          "Planned — scripted regression running the full test list",
+          "Planned — seed sweeping across constrained-random tests",
+          "Planned — merged coverage reporting across the regression",
+          "Planned — pass/fail summary per run",
+        ],
+      },
+      {
+        title: "BUGS FOUND",
+        status: "in-development",
+        body: [
+          "Nothing to report yet. This section stays empty until the environment runs and finds something — a bug list is a result, and results are not written in advance.",
+        ],
+      },
+      {
+        title: "TOOLS",
+        points: [
+          "SystemVerilog / UVM",
+          "Questa / ModelSim for simulation and coverage",
+          "SystemVerilog Assertions for protocol checking",
+        ],
+      },
+    ],
+    // No public repository yet. Add the URL here when the environment is pushed.
+    github: "",
+  },
+
+  {
+    slug: "riscv-mini-soc",
+    title: "RISC-V Mini-SoC with Hardware Accelerator",
+    shortTitle: "RISC-V Mini-SoC",
+    featured: true,
+    status: "in-development",
+    statusNote:
+      "In development. The CPU is an existing open RISC-V core — the work here is integration, the accelerator and system-level verification.",
+    category: ["digital-design", "verification", "embedded"],
+    categoryLabel: "DIGITAL DESIGN · VERIFICATION · EMBEDDED",
+    role: "SoC integration, accelerator RTL and system verification",
+    description:
+      "RISC-V-based Mini-SoC integrating memory-mapped peripherals and a custom INT8 matrix-multiplication accelerator, with RTL design and system-level verification.",
+    technologies: [
+      "SystemVerilog",
+      "RISC-V",
+      "RTL",
+      "AXI-Lite / Wishbone",
+      "UVM",
+      "SVA",
+      "Python",
+      "FPGA",
+    ],
+    overview: [
+      "A small system-on-chip built around an existing open-source RISC-V core: a bus interconnect, memory-mapped peripherals, an interrupt path, and a custom hardware accelerator the CPU offloads work to.",
+      "The processor itself is deliberately not the project. A CPU was already designed from scratch in the 5-stage pipelined RISC processor — repeating that would not teach anything new. What this project is about is everything around the core: how a bus decodes addresses, how software talks to hardware through registers, how an accelerator signals completion, and how you verify a system rather than a block.",
+      "This project is in development. What follows is the target design and verification plan.",
+    ],
+    problem: [
+      "A CPU on its own does nothing. The engineering in a SoC is in the seams — the interconnect that routes a transfer to the right peripheral, the register map that software programs against, the interrupt that tells the CPU an operation finished, and the reset behaviour that has to hold across all of it.",
+      "Those seams are also where system-level bugs live, and they are invisible to block-level verification: each peripheral can pass its own testbench while the integrated system still deadlocks, mis-decodes an address or drops an interrupt.",
+    ],
+    solution: [
+      "The CPU reaches every peripheral through a single memory-mapped bus, so adding a peripheral means adding an address range and a decode entry rather than touching the core.",
+      "The accelerator is exposed the same way anything else is — as registers. Software writes operands, writes a start bit, and either polls a status register or takes an interrupt when the result is ready. That interface is what makes it a hardware accelerator rather than a fixed-function block bolted to the datapath.",
+      "Verification is planned against a Python golden model: the same random matrices go through the RTL and through the model, and the two results are compared. A model that is written independently of the RTL is the only version of this check that means anything.",
+    ],
+    architecture: {
+      caption:
+        "Target SoC. One bus, one address map — every peripheral including the accelerator is reached the same way.",
+      nodes: [
+        { label: "RISC-V CPU", detail: "existing open core", accent: "yellow" },
+        {
+          label: "AXI-LITE / WISHBONE",
+          detail: "interconnect · address decoding",
+          accent: "cyan",
+        },
+        {
+          label: "MEMORY-MAPPED PERIPHERALS",
+          detail: "one address range each",
+          accent: "yellow",
+          branches: [
+            "RAM — instruction and data memory",
+            "UART — serial console",
+            "GPIO — external pins",
+            "TIMER — periodic interrupt source",
+            "ACCELERATOR — 4×4 INT8 matrix multiply",
+          ],
+        },
+        {
+          label: "INTERRUPT CONTROLLER",
+          detail: "timer · UART · accelerator → CPU",
+          accent: "cyan",
+        },
+        { label: "SYSTEM VERIFICATION", detail: "UVM · SVA · Python model", accent: "green" },
+      ],
+    },
+    sections: [
+      {
+        title: "SCOPE",
+        body: [
+          "The focus is system integration, not core design. An appropriate small RISC-V core is used as-is.",
+        ],
+        points: [
+          "SoC integration around an existing RISC-V core",
+          "Bus and interconnect design",
+          "Memory-mapped peripherals",
+          "Address decoding across the peripheral map",
+          "Interrupt routing and handling",
+          "Hardware acceleration behind a register interface",
+          "System-level verification rather than block-level only",
+        ],
+      },
+      {
+        title: "PLANNED ACCELERATOR",
+        status: "in-development",
+        body: [
+          "A 4×4 INT8 matrix multiplication unit — A × B → C — built on hardware multiply-accumulate operations. Small enough to verify exhaustively at the corners, large enough that the CPU offloading it is a real win.",
+        ],
+        points: [
+          "Planned — 4×4 INT8 matrix multiply, A × B → C",
+          "Planned — hardware multiply-accumulate datapath",
+          "Planned — operand registers written by the CPU before a run",
+          "Planned — configuration and START control register",
+          "Planned — DONE status bit and completion interrupt",
+          "Planned — result registers read back by the CPU",
+        ],
+      },
+      {
+        title: "PLANNED CPU ↔ ACCELERATOR FLOW",
+        status: "in-development",
+        points: [
+          "CPU writes the input matrices into the accelerator's operand registers",
+          "CPU writes the configuration for the operation",
+          "CPU sets START",
+          "Accelerator runs the multiply-accumulate sequence",
+          "Accelerator asserts DONE and raises its completion interrupt",
+          "CPU reads the result matrix back over the bus",
+        ],
+      },
+      {
+        title: "PLANNED ACCELERATOR VERIFICATION",
+        status: "in-development",
+        body: [
+          "Random matrices are driven into both the RTL and an independently written Python golden model, and the outputs are compared. Agreement across a large random space is the pass criterion; a single mismatch is a bug in one of the two.",
+        ],
+        points: [
+          "Planned — Python golden model of the matrix multiply",
+          "Planned — random matrices driven into RTL and model in parallel, results compared",
+          "Planned — zero-valued operands",
+          "Planned — maximum and minimum INT8 values, including the asymmetric −128 bound",
+          "Planned — arithmetic corner cases and accumulator saturation behaviour",
+          "Planned — START / DONE handshake sequencing",
+          "Planned — reset during and between operations",
+          "Planned — repeated back-to-back operations without reconfiguration",
+        ],
+      },
+      {
+        title: "PLANNED PERIPHERALS",
+        status: "in-development",
+        points: [
+          "RAM — instruction and data memory",
+          "UART — serial console for software running on the core",
+          "GPIO — memory-mapped external pins",
+          "TIMER — counter and periodic interrupt source",
+          "ACCELERATOR — the matrix multiply unit, addressed like any other peripheral",
+        ],
+      },
+      {
+        title: "PLANNED INTERRUPT ARCHITECTURE",
+        status: "in-development",
+        body: [
+          "Three sources — the timer, the UART and the accelerator — funnel into an interrupt controller, which presents them to the CPU.",
+        ],
+        points: [
+          "TIMER, UART and ACCELERATOR as interrupt sources",
+          "Interrupt controller aggregating them toward the CPU",
+          "Per-source masking",
+          "Acknowledgement and clearing",
+        ],
+      },
+      {
+        title: "PLANNED SYSTEM VERIFICATION",
+        status: "in-development",
+        points: [
+          "Planned — address decoding across the full peripheral map",
+          "Planned — CPU-to-peripheral communication over the bus",
+          "Planned — each interrupt source individually",
+          "Planned — simultaneous interrupts from multiple sources",
+          "Planned — interrupt masking",
+          "Planned — interrupt acknowledgement and clearing",
+          "Planned — timer interrupt timing",
+          "Planned — accelerator completion interrupt",
+          "Planned — system reset behaviour",
+          "Planned — accesses to illegal and undecoded addresses",
+          "Planned — simultaneous activity across multiple peripherals",
+        ],
+      },
+      {
+        title: "TOOLS",
+        points: [
+          "SystemVerilog RTL",
+          "UVM and SystemVerilog Assertions for system-level verification",
+          "Python for the golden model and result comparison",
+          "FPGA target for hardware bring-up",
+        ],
+      },
+    ],
+    // No public repository yet. Add the URL here when the SoC is pushed.
+    github: "",
+  },
+
   // ───────────────────────────────────────────────────────────────── LABS ──
   {
     slug: "dv-project",
+    status: "completed",
     title: "SystemVerilog / UVM Verification Environment",
     shortTitle: "DV Project",
     featured: false,
@@ -313,6 +861,7 @@ export const projects: Project[] = [
 
   {
     slug: "micromouse",
+    status: "completed",
     title: "MicroMouse Maze Solver",
     featured: false,
     category: ["software", "embedded", "academic"],
@@ -330,6 +879,7 @@ export const projects: Project[] = [
 
   {
     slug: "neural-vision",
+    status: "completed",
     title: "Neural Vision — Classifier Comparison Platform",
     shortTitle: "Neural Vision",
     featured: false,
@@ -362,6 +912,7 @@ export const projects: Project[] = [
 
   {
     slug: "topcar",
+    status: "completed",
     title: "TopCar — Vehicle Management System",
     shortTitle: "TopCar",
     featured: false,
@@ -386,6 +937,7 @@ export const projects: Project[] = [
 
   {
     slug: "rescue-robot-ga",
+    status: "completed",
     title: "Rescue Robot — Genetic Algorithm Path Planning",
     shortTitle: "Rescue Robot GA",
     featured: false,
@@ -403,6 +955,7 @@ export const projects: Project[] = [
 
   {
     slug: "hand-battle-ai",
+    status: "completed",
     title: "HandBattleAI — Gesture-Controlled Rock Paper Scissors",
     shortTitle: "HandBattleAI",
     featured: false,
@@ -420,6 +973,7 @@ export const projects: Project[] = [
 
   {
     slug: "blink-judge-ai",
+    status: "completed",
     title: "BlinkJudgeAI — Multi-Player Blink Detection",
     shortTitle: "BlinkJudgeAI",
     featured: false,
@@ -437,6 +991,7 @@ export const projects: Project[] = [
 
   {
     slug: "draw-with-vision",
+    status: "completed",
     title: "DrawWithVision — Fingertip Air Drawing",
     shortTitle: "DrawWithVision",
     featured: false,
@@ -454,6 +1009,7 @@ export const projects: Project[] = [
 
   {
     slug: "progineer-email-alert",
+    status: "completed",
     title: "Email Alert Management System",
     featured: false,
     category: ["software"],
@@ -527,12 +1083,18 @@ export function getProject(slug: string): Project | undefined {
   return publishedProjects.find((p) => p.slug === slug);
 }
 
+/**
+ * Filter ids are also URL values (`?filter=`) and terminal arguments, so they
+ * are stable identifiers — the labels above them were broadened, the ids were
+ * not renamed. `digital-design` is the one genuinely new category.
+ */
 export const projectFilters = [
   { id: "all", label: "ALL" },
-  { id: "ai", label: "AI" },
+  { id: "ai", label: "AI / ML" },
   { id: "software", label: "SOFTWARE" },
-  { id: "computer-vision", label: "COMPUTER VISION" },
+  { id: "verification", label: "DIGITAL VERIFICATION" },
+  { id: "digital-design", label: "DIGITAL DESIGN" },
   { id: "embedded", label: "EMBEDDED" },
-  { id: "verification", label: "VERIFICATION" },
+  { id: "computer-vision", label: "COMPUTER VISION" },
   { id: "academic", label: "ACADEMIC" },
 ] as const;

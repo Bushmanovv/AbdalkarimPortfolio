@@ -10,7 +10,12 @@ export const profile = {
   username: "abdalkarim",
   host: "portfolio",
 
-  primaryTitle: "Software & AI Engineer",
+  /**
+   * Broadened from "Software & AI Engineer" so the title covers the hardware
+   * half of the degree too. The disciplines line underneath is what keeps the
+   * AI identity explicit — the title generalises, it does not replace.
+   */
+  primaryTitle: "Computer Engineer",
   degree: "B.Sc. Computer Engineering",
   university: "Birzeit University",
 
@@ -33,14 +38,18 @@ export const profile = {
    *  Base-path prefixed: it is opened by plain anchors, not `next/link`. */
   resumeUrl: asset("/resume.pdf"),
 
-  /** Domains shown under the primary title. */
-  domains: ["Computer Engineering", "AI", "Software", "Embedded Systems"],
+  /** Disciplines shown directly under the primary title. */
+  domains: [
+    "AI & Software",
+    "Digital Design & Verification",
+    "Embedded Systems",
+  ],
 
   heroStatement:
-    "Building intelligent software and engineering systems — from AI-powered applications to real-time embedded ML.",
+    "Building intelligent software and digital systems — from AI-powered applications and embedded intelligence to RTL design and verification.",
 
   positioning:
-    "Computer Engineering graduate building software at the intersection of AI and systems — from real-time ML pipelines on embedded Linux to full-stack web applications.",
+    "Computer Engineering graduate working across the full stack of the discipline — AI and backend software, real-time ML on embedded Linux, and RTL design and SystemVerilog/UVM verification.",
 } as const;
 
 /** `user@host` string used by every prompt on the site. */
@@ -93,8 +102,17 @@ export const engineeringLayers = [
   { label: "Software", accent: "cyan" as const },
   { label: "Linux / Systems", accent: "green" as const },
   { label: "Embedded", accent: "yellow" as const },
-  { label: "Hardware", accent: "yellow" as const },
+  { label: "Digital Design / RTL", accent: "yellow" as const },
+  { label: "Verification", accent: "green" as const },
+  { label: "Hardware / Digital Logic", accent: "yellow" as const },
 ];
+
+/**
+ * The span paragraph on the About page. It sits after the existing bio rather
+ * than in place of it: the AI/software identity leads, this widens it.
+ */
+export const engineeringSpan =
+  "My work spans both intelligent software and digital hardware. Alongside AI and software engineering, I have hands-on experience in RTL verification with SystemVerilog/UVM, processor design, digital systems and embedded hardware. I enjoy working across abstraction levels — from digital logic and verification to embedded systems and AI-powered applications.";
 
 export const engineeringPhilosophy =
   "I enjoy engineering problems that cross traditional boundaries — where software needs to understand hardware, AI needs to operate under real-world constraints, or automation needs to integrate with existing systems.";

@@ -51,6 +51,11 @@ export function domainAccent(domain: string): Accent {
       return "cyan";
     case "embedded":
       return "yellow";
+    case "digital-design":
+      // Shares the hardware accent with embedded: RTL and embedded are the
+      // same side of the stack. Verification keeps green, so a DV-led project
+      // and a design-led one stay visually distinct on a card grid.
+      return "yellow";
     case "verification":
       return "green";
     default:

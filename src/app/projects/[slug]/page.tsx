@@ -9,11 +9,13 @@ import { ProjectGallery } from "@/components/projects/ProjectGallery";
 import { ProjectMetrics } from "@/components/projects/ProjectMetrics";
 import { Prompt } from "@/components/ui/Prompt";
 import { Reveal } from "@/components/ui/Reveal";
+import { StatusBadge, StatusNotice } from "@/components/ui/StatusBadge";
 import { TechTagList } from "@/components/ui/TechTag";
 import { profile } from "@/data/profile";
 import { getProject, publishedProjects } from "@/data/projects";
 import { domainAccent, pad } from "@/lib/utils";
 import { asset } from "@/lib/site";
+import type { ProjectStatus } from "@/types";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -49,16 +51,20 @@ export async function generateMetadata({
 interface CaseEntry {
   title: string;
   content: ReactNode;
+  /** Marks a section describing planned rather than delivered work. */
+  status?: ProjectStatus;
 }
 
 /** Numbered case-study section wrapper. */
 function CaseSection({
   index,
   title,
+  status,
   children,
 }: {
   index: number;
   title: string;
+  status?: ProjectStatus;
   children: ReactNode;
 }) {
   const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -67,10 +73,21 @@ function CaseSection({
     <Reveal as="section" className="scroll-mt-20 border-t border-line pt-10">
       <h2
         id={id}
-        className="mb-5 flex items-baseline gap-3 font-mono text-sm tracking-[0.14em] text-fg"
+        className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-2 font-mono text-sm tracking-[0.14em] text-fg"
       >
         <span className="text-fg-muted">{pad(index)} /</span>
-        <span className="text-term-green">{title}</span>
+        <span
+          className={
+            status && status !== "completed"
+              ? "text-term-yellow"
+              : "text-term-green"
+          }
+        >
+          {title}
+        </span>
+        {status && status !== "completed" ? (
+          <StatusBadge status={status} size="sm" />
+        ) : null}
       </h2>
       {children}
     </Reveal>
@@ -112,6 +129,7 @@ export default async function ProjectPage({ params }: PageProps) {
   if (!project) notFound();
 
   const accent = domainAccent(project.category[0] ?? "");
+  const status = project.status ?? "completed";
 
   const links = [
     project.github ? { label: "VIEW SOURCE", href: project.github } : null,
@@ -148,6 +166,7 @@ export default async function ProjectPage({ params }: PageProps) {
       : []),
     ...(project.sections ?? []).map((section) => ({
       title: section.title,
+      status: section.status,
       content: (
         <div className="space-y-5">
           {section.body?.length ? <Paragraphs items={section.body} /> : null}
@@ -223,9 +242,12 @@ export default async function ProjectPage({ params }: PageProps) {
       {/* ───────────────────────────────────────────────────────── HERO ── */}
       <Prompt cwd="~/projects" command={`cd ${project.slug}`} className="mb-8" />
 
-      <p className="font-mono text-[11px] tracking-[0.14em] text-fg-muted">
-        {project.categoryLabel}
-      </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="font-mono text-[11px] tracking-[0.14em] text-fg-muted">
+          {project.categoryLabel}
+        </p>
+        <StatusBadge status={status} size="sm" />
+      </div>
 
       <h1 className="mt-3 max-w-3xl font-mono text-3xl font-bold leading-tight tracking-tight text-fg sm:text-4xl lg:text-[42px]">
         {project.title}
@@ -234,6 +256,13 @@ export default async function ProjectPage({ params }: PageProps) {
       <p className="prose-body mt-5 max-w-2xl text-base sm:text-lg">
         {project.description}
       </p>
+
+      {/* Unfinished work says so before anything else on the page does. */}
+      <StatusNotice
+        status={status}
+        note={project.statusNote}
+        className="mt-7 max-w-3xl"
+      />
 
       {project.heroImage ? (
         <div className="panel relative mt-9 aspect-[16/9] overflow-hidden">
@@ -254,6 +283,10 @@ export default async function ProjectPage({ params }: PageProps) {
           project.role ? { label: "ROLE", value: project.role } : null,
           project.year ? { label: "DATE", value: project.year } : null,
           { label: "CATEGORY", value: project.categoryLabel },
+          {
+            label: "STATUS",
+            value: status.replace("-", " ").toUpperCase(),
+          },
           { label: "STACK", value: `${project.technologies.length} technologies` },
         ]
           .filter((x): x is { label: string; value: string } => x !== null)
@@ -293,7 +326,12 @@ export default async function ProjectPage({ params }: PageProps) {
       {/* ───────────────────────────────────────────────── CASE STUDY ── */}
       <div className="mt-16 space-y-12">
         {caseSections.map((section, i) => (
-          <CaseSection key={section.title} index={i + 1} title={section.title}>
+          <CaseSection
+            key={section.title}
+            index={i + 1}
+            title={section.title}
+            status={section.status}
+          >
             {section.content}
           </CaseSection>
         ))}

@@ -1,4 +1,5 @@
 import { TerminalLink } from "@/components/terminal/TerminalLink";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TechTagList } from "@/components/ui/TechTag";
 import type { Project } from "@/types";
 import { accentText, cn, domainAccent, pad } from "@/lib/utils";
@@ -7,6 +8,11 @@ interface ProjectCardProps {
   project: Project;
   index: number;
   variant?: "featured" | "compact";
+  /**
+   * Marks the card as matching the active focus. Emphasis only — a card that
+   * does not match is still rendered, just without the accent edge.
+   */
+  highlighted?: boolean;
 }
 
 /**
@@ -17,18 +23,21 @@ export function ProjectCard({
   project,
   index,
   variant = "compact",
+  highlighted = false,
 }: ProjectCardProps) {
   const featured = variant === "featured";
   const accent = domainAccent(project.category[0] ?? "");
   const headlineMetric = project.metrics?.[0];
+  const status = project.status ?? "completed";
 
   return (
     <TerminalLink
       href={`/projects/${project.slug}`}
       command={`cd ${project.slug}`}
       className={cn(
-        "group relative flex h-full flex-col border border-line bg-panel transition-colors duration-200",
+        "group relative flex h-full flex-col border bg-panel transition-colors duration-200",
         "hover:border-line-strong hover:bg-elevated",
+        highlighted ? "border-term-green/40" : "border-line",
         featured ? "p-6 sm:p-7" : "p-5",
       )}
     >
@@ -101,9 +110,12 @@ export function ProjectCard({
         className="mt-4"
       />
 
-      <div className="mt-5 flex items-center justify-between border-t border-line pt-3">
-        <span className="font-mono text-[10px] text-fg-muted">
-          {project.year ?? ""}
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-3">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <StatusBadge status={status} size="sm" />
+          <span className="truncate font-mono text-[10px] text-fg-muted">
+            {project.year ?? ""}
+          </span>
         </span>
         <span className="font-mono text-[11px] text-fg-muted transition-colors group-hover:text-term-green">
           cd <span aria-hidden="true">→</span>
