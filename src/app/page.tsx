@@ -29,32 +29,52 @@ export default function HomePage() {
         <div aria-hidden="true" className="grid-texture absolute inset-0" />
 
         <div className="relative mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-24">
-          <Prompt command="./start" className="mb-8" />
+          <div data-boot-target="meta">
+            <Prompt command="./start" className="mb-8" />
+          </div>
 
-          <p className="font-mono text-[11px] tracking-[0.2em] text-fg-muted">
+          <p
+            data-boot-target="meta"
+            className="font-mono text-[11px] tracking-[0.2em] text-fg-muted"
+          >
             {profile.degree.toUpperCase()} — {profile.university.toUpperCase()}
           </p>
 
-          <h1 className="mt-4 font-mono text-4xl font-bold leading-[1.05] tracking-tight text-fg sm:text-6xl lg:text-7xl">
+          <h1
+            data-boot-target="name"
+            className="mt-4 font-mono text-4xl font-bold leading-[1.05] tracking-tight text-fg sm:text-6xl lg:text-7xl"
+          >
             ABDALKARIM
             <br />
             DWIKAT
           </h1>
 
-          <p className="mt-5 font-mono text-xl text-term-green sm:text-2xl">
+          <p
+            data-boot-target="title"
+            className="mt-5 font-mono text-xl text-term-green sm:text-2xl"
+          >
             {profile.primaryTitle}
           </p>
 
-          <p className="mt-3 font-mono text-[12px] text-fg-muted sm:text-[13px]">
+          <p
+            data-boot-target="meta"
+            className="mt-3 font-mono text-[12px] text-fg-muted sm:text-[13px]"
+          >
             {profile.domains.join(" · ")}
           </p>
 
-          <p className="prose-body mt-7 max-w-xl text-[15px] sm:text-base">
+          <p
+            data-boot-target="intro"
+            className="prose-body mt-7 max-w-xl text-[15px] sm:text-base"
+          >
             {profile.heroStatement}
           </p>
 
           {/* Primary calls to action. */}
-          <div className="mt-9 flex flex-wrap gap-2.5">
+          <div
+            data-boot-target="actions"
+            className="mt-9 flex flex-wrap gap-2.5"
+          >
             <ButtonLink href="/projects" variant="primary">
               [ VIEW PROJECTS ]
             </ButtonLink>

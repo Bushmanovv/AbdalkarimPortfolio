@@ -1,8 +1,27 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
+import { BinaryParticleEngine } from "@/components/boot/BinaryParticleEngine";
+import {
+  bootTimeline,
+  mobileBreakpoint,
+  quality as qualityProfiles,
+} from "@/components/boot/boot-transition.config";
+import { buildLandingTargets } from "@/components/boot/landing-targets";
+import type { BootPhase } from "@/components/boot/phases";
+import {
+  SESSION_KEY,
+  isPreviewRequest,
+  previewAllowed,
+  shouldBoot,
+} from "@/components/boot/session";
+import {
+  measureCarets,
+  measureChars,
+} from "@/components/boot/TextCoordinateExtractor";
 import { promptUser } from "@/data/profile";
 
 const COMMAND = "./start";
@@ -14,30 +33,54 @@ const STEPS = [
   "engineering_stack",
 ] as const;
 
-/** Sequence timings, in ms. */
+/** Sequence timings, in ms. Unchanged up to READY_AT. */
 const PROMPT_HOLD = 850; // blank screen — just the prompt and a caret
 const TYPE_SPEED = 75; // per character of `./start`
 const AFTER_TYPE = 280; // beat after the command lands, before output
 const STEP_MS = 120; // per `[✓] … OK` line
 const BEFORE_READY = 200;
-const READY_HOLD = 420; // hold on "System ready." before dismissing
+const BEFORE_LAUNCH = 260; // "System ready." → "Launching interface..."
 
 const TYPE_END = PROMPT_HOLD + COMMAND.length * TYPE_SPEED;
 const OUTPUT_AT = TYPE_END + AFTER_TYPE;
 const STEPS_END = OUTPUT_AT + STEPS.length * STEP_MS;
 const READY_AT = STEPS_END + BEFORE_READY;
-const DISMISS_AT = READY_AT + READY_HOLD;
+const LAUNCH_AT = READY_AT + BEFORE_LAUNCH;
+const CINEMATIC_AT = LAUNCH_AT + bootTimeline.launchHold;
 
-const SESSION_KEY = "portfolio:booted";
+/** Fonts normally resolve long before this; never wait longer for them. */
+const FONT_WAIT_MS = 400;
+
+function setPhaseAttr(phase: BootPhase | null) {
+  const root = document.documentElement;
+  if (phase) root.dataset.bootPhase = phase;
+  else delete root.dataset.bootPhase;
+}
+
+/** The app shell beneath — inert while it is covered, so focus cannot wander
+ *  into controls the visitor cannot see yet. */
+function setShellInert(inert: boolean) {
+  const shell = document.querySelector<HTMLElement>(".terminal-shell");
+  if (!shell) return;
+  if (inert) shell.setAttribute("inert", "");
+  else shell.removeAttribute("inert");
+}
 
 /**
  * Boot sequence, shown once per session over the top of the already-rendered
- * page: a bare prompt, then `./start` typed out, then the init output.
+ * page: a bare prompt, then `./start` typed out, then the init output — and
+ * then the cinematic: the terminal text decomposes into its UTF-8 bits, the
+ * bits flow out across the viewport, and reorganise into the landing page,
+ * which is revealed character by character exactly where they settle.
  *
  * The page beneath is fully server-rendered before this mounts, so the overlay
  * never gates content for crawlers or assistive tech — it is `aria-hidden`
  * throughout. Anyone with reduced motion enabled never sees it at all, and any
- * key or click dismisses it instantly so it can't hold up a visitor in a hurry.
+ * key (Escape included) or click dismisses it instantly.
+ *
+ * Fail-safes, outermost first: the inline <head> script's own timeout; a
+ * watchdog that force-completes the cinematic; and a try/catch around every
+ * animation frame that reveals the page on any error.
  */
 export function BootOverlay() {
   const reduceMotion = useReducedMotion();
@@ -47,13 +90,48 @@ export function BootOverlay() {
   const [showOutput, setShowOutput] = useState(false);
   const [step, setStep] = useState(0);
   const [ready, setReady] = useState(false);
+  const [launching, setLaunching] = useState(false);
+  const [fastExit, setFastExit] = useState(true);
+  // The overlay is portalled to <body> so the inert app shell cannot swallow
+  // it. Nothing is portalled until the first client tick, keeping hydration
+  // identical to the server render.
+  const [portalReady, setPortalReady] = useState(false);
 
-  const dismiss = useCallback(() => {
-    sessionStorage.setItem(SESSION_KEY, "1");
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const terminalRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLCanvasElement>(null);
+  const frontRef = useRef<HTMLCanvasElement>(null);
+  const engineRef = useRef<BinaryParticleEngine | null>(null);
+  const doneRef = useRef(false);
+
+  /** The single exit path: natural completion, skip, resize, error and
+   *  watchdog all end here, so cleanup can never be half-done. */
+  const finish = useCallback((reason: "complete" | "skip") => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    try {
+      sessionStorage.setItem(SESSION_KEY, "1");
+    } catch {
+      /* storage disabled — the boot simply replays next time */
+    }
+    const engine = engineRef.current;
+    engineRef.current = null;
+    // Review builds expose frame timings for profiling.
+    if (previewAllowed && engine) {
+      (window as unknown as { __bootStats?: unknown }).__bootStats = engine.stats;
+    }
+    engine?.dispose();
+    // No invisible layer may ever sit over the page.
+    if (overlayRef.current) overlayRef.current.style.pointerEvents = "none";
     // Drop the pre-paint cover painted by the inline <head> script.
     document.documentElement.classList.remove("booting");
+    setShellInert(false);
+    setPhaseAttr("complete");
+    setFastExit(reason === "complete");
     setVisible(false);
   }, []);
+
+  const skip = useCallback(() => finish("skip"), [finish]);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -62,12 +140,27 @@ export function BootOverlay() {
     // cleanup, remount — and marking it up front would make the second pass
     // bail on a flag the first pass had just written, so the boot would never
     // play at all.
-    if (sessionStorage.getItem(SESSION_KEY)) return;
+    let alreadyBooted = false;
+    try {
+      alreadyBooted = !!sessionStorage.getItem(SESSION_KEY);
+    } catch {
+      /* treat as not booted */
+    }
+    const preview = isPreviewRequest(window.location.search, previewAllowed);
+    if (!shouldBoot({ reducedMotion: !!reduceMotion, alreadyBooted, preview })) return;
+
+    doneRef.current = false;
+    let cancelled = false;
 
     // Every state change is scheduled, never set in the effect body, so this
     // effect cannot trigger a cascading render.
     const timers: ReturnType<typeof setTimeout>[] = [
-      setTimeout(() => setVisible(true), 0),
+      setTimeout(() => {
+        setPortalReady(true);
+        setVisible(true);
+        setShellInert(true);
+        setPhaseAttr("initializing");
+      }, 0),
     ];
 
     // Type the command one character at a time.
@@ -84,42 +177,166 @@ export function BootOverlay() {
     });
 
     timers.push(setTimeout(() => setReady(true), READY_AT));
-    timers.push(setTimeout(dismiss, DISMISS_AT));
+    timers.push(
+      setTimeout(() => {
+        setLaunching(true);
+        setPhaseAttr("ready");
+      }, LAUNCH_AT),
+    );
+
+    const begin = async () => {
+      // Positions must come from the real font, not its fallback.
+      await Promise.race([
+        document.fonts?.ready ?? Promise.resolve(),
+        new Promise((r) => setTimeout(r, FONT_WAIT_MS)),
+      ]);
+      if (cancelled || doneRef.current) return;
+
+      const terminal = terminalRef.current;
+      const back = backRef.current;
+      const front = frontRef.current;
+      if (!terminal || !back || !front) {
+        finish("skip");
+        return;
+      }
+
+      const mobile =
+        window.innerWidth < mobileBreakpoint ||
+        window.matchMedia("(pointer: coarse)").matches;
+      const profile = mobile ? qualityProfiles.mobile : qualityProfiles.desktop;
+
+      const source = [
+        ...measureChars(terminal),
+        ...measureCarets(terminal),
+      ];
+      const targets = buildLandingTargets(bootTimeline.revealStart, profile.strokeStep);
+      const fontFamily = getComputedStyle(terminal).fontFamily;
+
+      const engine = new BinaryParticleEngine({
+        back,
+        front,
+        source,
+        targets,
+        quality: profile,
+        qualityName: mobile ? "mobile" : "desktop",
+        seed: (Math.random() * 2 ** 31) | 0,
+        fontFamily,
+        onFirstFrame: () => {
+          // Same frame the canvas first paints the text: hand over from the
+          // DOM copy, which would otherwise show through underneath.
+          terminal.style.visibility = "hidden";
+          if (overlayRef.current) overlayRef.current.style.backgroundColor = "transparent";
+        },
+        onPhase: (phase) => {
+          setPhaseAttr(phase);
+          // The pre-paint cover sits beneath the opaque canvas, so it can go
+          // any time before the reveal. Not in the handoff frame — dropping it
+          // forces a full-page repaint — but once the text is in motion.
+          if (phase === "detaching") document.documentElement.classList.remove("booting");
+        },
+        onComplete: () => finish("complete"),
+        onError: (error) => {
+          if (process.env.NODE_ENV !== "production") {
+            console.error("[boot] cinematic failed, revealing page", error);
+          }
+          finish("skip");
+        },
+      });
+      engineRef.current = engine;
+      engine.start();
+    };
+
+    timers.push(
+      setTimeout(() => {
+        begin().catch((error) => {
+          if (process.env.NODE_ENV !== "production") {
+            console.error("[boot] could not start cinematic", error);
+          }
+          finish("skip");
+        });
+      }, CINEMATIC_AT),
+    );
+
+    // Watchdog: whatever happens, the page is usable by this point.
+    timers.push(setTimeout(() => finish("skip"), CINEMATIC_AT + bootTimeline.watchdog));
 
     // The `booting` cover is deliberately NOT cleared here. Strict Mode runs
     // this effect twice in development — mount, cleanup, remount — and dropping
     // the cover in the cleanup would expose the page for a frame before the
     // second pass shows the overlay, which is the exact flash this is meant to
-    // prevent. `dismiss` clears it, and the inline script's timeout is the
+    // prevent. `finish` clears it, and the inline script's timeout is the
     // backstop if the sequence somehow never finishes.
-    return () => timers.forEach(clearTimeout);
-  }, [reduceMotion, dismiss]);
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+      engineRef.current?.dispose();
+      engineRef.current = null;
+      setShellInert(false);
+    };
+  }, [reduceMotion, finish]);
 
-  // Let any key or click skip the sequence.
+  // Let any key or click skip the sequence (Escape included).
   useEffect(() => {
     if (!visible) return;
-    window.addEventListener("keydown", dismiss);
-    window.addEventListener("pointerdown", dismiss);
+    window.addEventListener("keydown", skip);
+    window.addEventListener("pointerdown", skip);
     return () => {
-      window.removeEventListener("keydown", dismiss);
-      window.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("keydown", skip);
+      window.removeEventListener("pointerdown", skip);
     };
-  }, [visible, dismiss]);
+  }, [visible, skip]);
 
-  return (
+  // A width change (rotation, window resize) invalidates every measured
+  // position: finish cleanly instead of animating toward stale targets.
+  // Height-only changes — mobile browser bars — just resize the canvases.
+  useEffect(() => {
+    if (!visible) return;
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        if (engineRef.current) finish("skip");
+        return;
+      }
+      engineRef.current?.resize();
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", skip);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", skip);
+    };
+  }, [visible, finish, skip]);
+
+  if (!portalReady) return null;
+
+  return createPortal(
     <AnimatePresence>
       {visible ? (
         <motion.div
+          ref={overlayRef}
           // Decorative: the same information is in the page beneath.
           aria-hidden="true"
           data-chrome="boot"
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-bg px-6"
+          className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden bg-bg px-6"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.32, ease: "easeOut" }}
+          transition={{ duration: fastExit ? 0.12 : 0.32, ease: "easeOut" }}
         >
+          <canvas
+            ref={backRef}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          />
+          <canvas
+            ref={frontRef}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          />
+
           {/* Fixed block height keeps the sequence from shifting as it grows. */}
-          <div className="h-[220px] w-full max-w-md font-mono text-[13px] leading-relaxed">
+          <div
+            ref={terminalRef}
+            className="relative h-[220px] w-full max-w-md font-mono text-[13px] leading-relaxed"
+          >
             {/* Prompt + typed command */}
             <p>
               <span className="text-term-green">{promptUser}</span>
@@ -168,10 +385,24 @@ export function BootOverlay() {
               >
                 System ready.
               </p>
+
+              {/* The cinematic's trigger. Its caret is the last thing on
+                  screen to decompose into bits. */}
+              <p
+                className={
+                  launching
+                    ? "text-fg opacity-100 transition-opacity duration-150"
+                    : "text-fg opacity-0"
+                }
+              >
+                Launching interface...{" "}
+                {launching ? <span className="caret" /> : null}
+              </p>
             </div>
           </div>
         </motion.div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

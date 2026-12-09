@@ -254,6 +254,37 @@ generation counter the typing animation uses, so any new keystroke stops it.
 
 ---
 
+## Boot cinematic
+
+On the first home-page visit of a browser session, the boot terminal runs its
+checklist, prints `Launching interface...`, then decomposes into its real UTF-8
+bits. The bits flow across the screen and reassemble into the landing page,
+which is revealed character by character where they land (≈2.4 s).
+
+| File | Role |
+|------|------|
+| `src/components/boot/boot-transition.config.ts` | **Every tunable** — stage timings, reveal order, particle counts, sizes, flow field, glow, trails, desktop/mobile quality |
+| `src/components/boot/BinaryParticleEngine.ts` | Canvas 2D engine (typed arrays, pre-rendered digit sprites, no per-frame React) |
+| `src/components/boot/TextCoordinateExtractor.ts` | Character geometry via DOM Ranges; glyph-stroke sampling for the name |
+| `src/components/boot/landing-targets.ts` | Destination points and reveal masks read from the mounted landing page |
+| `src/components/boot/phases.ts` | Lifecycle state machine (`initializing` → … → `complete`) |
+| `src/components/boot/session.ts` | Replay policy and the review-only preview switch |
+| `src/components/home/BootOverlay.tsx` | The terminal sequence and integration |
+
+Landing-page destinations are marked with `data-boot-target` in `app/page.tsx`.
+
+**Replaying for review:** in `npm run dev`, open `/?boot=preview` — it replays
+on every load. A production-like build can enable the same switch with
+`NEXT_PUBLIC_BOOT_PREVIEW=1 npm run build`; normal builds compile it out.
+
+**Never in the way:** any key (Escape included) or click skips; reduced motion
+skips it entirely; a width change, a thrown error or a 4.5 s watchdog all
+reveal the page; the app shell is `inert` while covered.
+
+`npm test` runs the lifecycle, encoding and replay-policy tests.
+
+---
+
 ## Deployment
 
 Published to GitHub Pages by `.github/workflows/deploy.yml` on every push to

@@ -3,6 +3,7 @@ import { Geist, JetBrains_Mono } from "next/font/google";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { profile } from "@/data/profile";
+import { previewAllowed as bootPreviewAllowed } from "@/components/boot/session";
 import { asset, basePath } from "@/lib/site";
 
 import "./globals.css";
@@ -161,7 +162,11 @@ export default function RootLayout({
             without that check, landing directly on a shared /projects link
             would sit behind a black screen until the failsafe fired. The
             timeout is that failsafe: if hydration never happens, the page
-            still becomes visible rather than staying blank forever. */}
+            still becomes visible rather than staying blank forever.
+
+            `?boot=preview` replays the boot on every load for visual review.
+            It is compiled in only for `next dev` and builds made with
+            NEXT_PUBLIC_BOOT_PREVIEW=1 — see components/boot/session.ts. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{
@@ -169,7 +174,8 @@ var d=document.documentElement;
 var b=${JSON.stringify(basePath)};
 var p=location.pathname;
 if(b&&p.indexOf(b)===0)p=p.slice(b.length);
-if((p===''||p==='/')&&!sessionStorage.getItem('portfolio:booted')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+var v=${bootPreviewAllowed ? `/[?&]boot=preview(&|$)/.test(location.search)` : "false"};
+if((p===''||p==='/')&&(v||!sessionStorage.getItem('portfolio:booted'))&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
 d.classList.add('booting');
 setTimeout(function(){d.classList.remove('booting')},6000);
 }}catch(e){}})();`,
