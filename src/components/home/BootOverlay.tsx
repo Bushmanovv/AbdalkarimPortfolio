@@ -1,23 +1,29 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 
 import { BinaryParticleEngine } from "@/components/boot/BinaryParticleEngine";
 import {
-  bootTimeline,
-  mobileBreakpoint,
-  quality as qualityProfiles,
+  defaultPreset,
+  isPresetName,
+  resolveBootConfig,
+  type BootConfig,
+  type PresetName,
+  type QualityProfile,
 } from "@/components/boot/boot-transition.config";
 import { buildLandingTargets } from "@/components/boot/landing-targets";
 import type { BootPhase } from "@/components/boot/phases";
 import {
   SESSION_KEY,
   isPreviewRequest,
+  isTuneRequest,
+  presetParam,
   previewAllowed,
   shouldBoot,
 } from "@/components/boot/session";
+import type { TuningPanelProps } from "@/components/boot/TuningPanel";
 import {
   measureCarets,
   measureChars,
@@ -46,7 +52,6 @@ const OUTPUT_AT = TYPE_END + AFTER_TYPE;
 const STEPS_END = OUTPUT_AT + STEPS.length * STEP_MS;
 const READY_AT = STEPS_END + BEFORE_READY;
 const LAUNCH_AT = READY_AT + BEFORE_LAUNCH;
-const CINEMATIC_AT = LAUNCH_AT + bootTimeline.launchHold;
 
 /** Fonts normally resolve long before this; never wait longer for them. */
 const FONT_WAIT_MS = 400;
@@ -96,6 +101,9 @@ export function BootOverlay() {
   // it. Nothing is portalled until the first client tick, keeping hydration
   // identical to the server render.
   const [portalReady, setPortalReady] = useState(false);
+  // Review-only tuning panel (lazy-loaded; compiled out of normal builds).
+  const [Panel, setPanel] = useState<ComponentType<TuningPanelProps> | null>(null);
+  const [panelTarget, setPanelTarget] = useState<{ engine: BinaryParticleEngine; preset: PresetName } | null>(null);
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
@@ -103,6 +111,8 @@ export function BootOverlay() {
   const frontRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<BinaryParticleEngine | null>(null);
   const doneRef = useRef(false);
+  const tuneRef = useRef(false);
+  const profileRef = useRef<QualityProfile | null>(null);
 
   /** The single exit path: natural completion, skip, resize, error and
    *  watchdog all end here, so cleanup can never be half-done. */
@@ -133,6 +143,11 @@ export function BootOverlay() {
 
   const skip = useCallback(() => finish("skip"), [finish]);
 
+  const buildTargets = useCallback(
+    (cfg: BootConfig) => buildLandingTargets(cfg, profileRef.current?.strokeStep ?? 0.085),
+    [],
+  );
+
   useEffect(() => {
     if (reduceMotion) return;
     // The "already booted" flag is written when the sequence ENDS, not when it
@@ -146,11 +161,30 @@ export function BootOverlay() {
     } catch {
       /* treat as not booted */
     }
-    const preview = isPreviewRequest(window.location.search, previewAllowed);
+    const search = window.location.search;
+    const preview = isPreviewRequest(search, previewAllowed);
     if (!shouldBoot({ reducedMotion: !!reduceMotion, alreadyBooted, preview })) return;
+
+    const requested = presetParam(search, previewAllowed);
+    const preset: PresetName = isPresetName(requested) ? requested : defaultPreset;
+    const config: BootConfig = resolveBootConfig(preset);
+    const tune = isTuneRequest(search, previewAllowed);
+    tuneRef.current = tune;
+    const cinematicAt = LAUNCH_AT + config.timeline.launchHold;
 
     doneRef.current = false;
     let cancelled = false;
+
+    // The env test is written inline (not via `previewAllowed`) so the bundler
+    // sees a literal `false` in production and drops the panel chunk entirely.
+    if (
+      (process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_BOOT_PREVIEW === "1") &&
+      tune
+    ) {
+      import("@/components/boot/TuningPanel").then((m) => {
+        if (!cancelled) setPanel(() => m.TuningPanel);
+      });
+    }
 
     // Every state change is scheduled, never set in the effect body, so this
     // effect cannot trigger a cascading render.
@@ -201,26 +235,30 @@ export function BootOverlay() {
       }
 
       const mobile =
-        window.innerWidth < mobileBreakpoint ||
+        window.innerWidth < config.quality.mobileBreakpoint ||
         window.matchMedia("(pointer: coarse)").matches;
-      const profile = mobile ? qualityProfiles.mobile : qualityProfiles.desktop;
+      const profile = mobile ? config.quality.mobile : config.quality.desktop;
+      profileRef.current = profile;
 
       const source = [
         ...measureChars(terminal),
         ...measureCarets(terminal),
       ];
-      const targets = buildLandingTargets(bootTimeline.revealStart, profile.strokeStep);
-      const fontFamily = getComputedStyle(terminal).fontFamily;
+      const targets = buildLandingTargets(config, profile.strokeStep);
+      const terminalStyle = getComputedStyle(terminal);
 
       const engine = new BinaryParticleEngine({
         back,
         front,
         source,
         targets,
+        config,
         quality: profile,
         qualityName: mobile ? "mobile" : "desktop",
         seed: (Math.random() * 2 ** 31) | 0,
-        fontFamily,
+        fontFamily: terminalStyle.fontFamily,
+        fontWeight: terminalStyle.fontWeight,
+        hold: tune,
         onFirstFrame: () => {
           // Same frame the canvas first paints the text: hand over from the
           // DOM copy, which would otherwise show through underneath.
@@ -243,6 +281,7 @@ export function BootOverlay() {
         },
       });
       engineRef.current = engine;
+      if (tune) setPanelTarget({ engine, preset });
       engine.start();
     };
 
@@ -254,11 +293,12 @@ export function BootOverlay() {
           }
           finish("skip");
         });
-      }, CINEMATIC_AT),
+      }, cinematicAt),
     );
 
-    // Watchdog: whatever happens, the page is usable by this point.
-    timers.push(setTimeout(() => finish("skip"), CINEMATIC_AT + bootTimeline.watchdog));
+    // Watchdog: whatever happens, the page is usable by this point. (Not in
+    // tuning mode, which deliberately holds the last frame.)
+    if (!tune) timers.push(setTimeout(() => finish("skip"), cinematicAt + config.timeline.watchdog));
 
     // The `booting` cover is deliberately NOT cleared here. Strict Mode runs
     // this effect twice in development — mount, cleanup, remount — and dropping
@@ -275,14 +315,21 @@ export function BootOverlay() {
     };
   }, [reduceMotion, finish]);
 
-  // Let any key or click skip the sequence (Escape included).
+  // Let any key or click skip the sequence (Escape included). While tuning,
+  // only Escape does — the panel needs the pointer and keyboard.
   useEffect(() => {
     if (!visible) return;
-    window.addEventListener("keydown", skip);
-    window.addEventListener("pointerdown", skip);
+    const onKey = (e: KeyboardEvent) => {
+      if (!tuneRef.current || e.key === "Escape") skip();
+    };
+    const onPointer = () => {
+      if (!tuneRef.current) skip();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPointer);
     return () => {
-      window.removeEventListener("keydown", skip);
-      window.removeEventListener("pointerdown", skip);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
     };
   }, [visible, skip]);
 
@@ -331,6 +378,15 @@ export function BootOverlay() {
             ref={frontRef}
             className="pointer-events-none absolute inset-0 h-full w-full"
           />
+
+          {previewAllowed && Panel && panelTarget ? (
+            <Panel
+              engine={panelTarget.engine}
+              initialPreset={panelTarget.preset}
+              buildTargets={buildTargets}
+              onFinish={skip}
+            />
+          ) : null}
 
           {/* Fixed block height keeps the sequence from shifting as it grows. */}
           <div

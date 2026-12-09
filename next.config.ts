@@ -22,6 +22,16 @@ const nextConfig: NextConfig = {
    */
   trailingSlash: true,
 
+  /**
+   * Always define the boot-review flag, even when unset ("" = off). An unset
+   * NEXT_PUBLIC_ variable is left as a runtime lookup; a defined one is
+   * inlined, so production builds see `"" === "1"`, fold it to false and
+   * drop the review-only tuning panel and its chunk.
+   */
+  env: {
+    NEXT_PUBLIC_BOOT_PREVIEW: process.env.NEXT_PUBLIC_BOOT_PREVIEW ?? "",
+  },
+
   images: {
     /**
      * A static export has no image optimiser, so assets ship exactly as

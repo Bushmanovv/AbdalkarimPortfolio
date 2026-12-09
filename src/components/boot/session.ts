@@ -41,3 +41,25 @@ export function shouldBoot({ reducedMotion, alreadyBooted, preview }: BootDecisi
   if (preview) return true;
   return !alreadyBooted;
 }
+
+/** `&tune=1` alongside `?boot=preview` opens the tuning panel (review builds
+ *  only). The cinematic then holds on its last frame instead of completing. */
+export function isTuneRequest(search: string, allowed: boolean): boolean {
+  if (!allowed) return false;
+  try {
+    const p = new URLSearchParams(search);
+    return p.get(PREVIEW_PARAM) === PREVIEW_VALUE && p.has("tune") && p.get("tune") !== "0";
+  } catch {
+    return false;
+  }
+}
+
+/** `&preset=silk|hyperspace|ocean` (review builds only). */
+export function presetParam(search: string, allowed: boolean): string | null {
+  if (!allowed) return null;
+  try {
+    return new URLSearchParams(search).get("preset");
+  } catch {
+    return null;
+  }
+}
