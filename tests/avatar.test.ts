@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 
 import {
   COVERAGE_MIN,
+  buildToneLut,
   RAMP,
   SHADES,
   toGlyphs,
@@ -98,4 +99,38 @@ test("wrapAngle keeps angles in (-π, π]", () => {
   assert.ok(Math.abs(wrapAngle(3 * Math.PI) - Math.PI) < 1e-9);
   assert.ok(Math.abs(wrapAngle(-Math.PI / 2) + Math.PI / 2) < 1e-9);
   assert.ok(Math.abs(wrapAngle(7) - (7 - 2 * Math.PI)) < 1e-9);
+});
+
+// Ink coverage measured for JetBrains Mono at 4×7 device px (see AsciiAvatar).
+const MEASURED = [0, 0.051, 0.094, 0.067, 0.178, 0.179, 0.259, 0.221, 0.275, 0.242, 0.261,
+  0.26, 0.281, 0.377, 0.3, 0.225, 0.293, 0.356, 0.359, 0.396, 0.349, 0.388, 0.474];
+
+test("tone table: brighter tones never get less ink or a dimmer shade", () => {
+  const lut = buildToneLut(MEASURED, SHADES.length);
+  for (let k = 1; k < 256; k++) {
+    assert.ok(MEASURED[lut.glyph[k]] >= MEASURED[lut.glyph[k - 1]], `ink drops at ${k}`);
+    assert.ok(lut.shade[k] >= lut.shade[k - 1], `shade drops at ${k}`);
+  }
+  assert.equal(lut.shade[0], 0);
+  assert.equal(lut.shade[255], SHADES.length - 1);
+  assert.equal(RAMP[lut.glyph[255]], "@");
+});
+
+test("tone table uses many distinct glyphs, never the space", () => {
+  const lut = buildToneLut(MEASURED, SHADES.length);
+  const used = new Set(lut.glyph);
+  assert.ok(!used.has(0));
+  assert.ok(used.size >= 12, `only ${used.size} glyphs`);
+});
+
+test("toGlyphs with a tone table and a focus window stays deterministic", () => {
+  const lut = buildToneLut(MEASURED, SHADES.length);
+  const levels = Array.from({ length: 64 }, (_, i) => (i * 53) % 256);
+  const rgba = grid(levels);
+  const runIt = () => {
+    const g = new Int8Array(64), s = new Uint8Array(64);
+    toGlyphs(rgba, 8, 8, { sharpen: 0.5, gamma: 1, lut, focus: { x0: 2, y0: 2, x1: 6, y1: 6 } }, g, s, new Float32Array(128));
+    return [g, s];
+  };
+  assert.deepEqual(runIt(), runIt());
 });

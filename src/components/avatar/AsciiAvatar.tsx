@@ -26,6 +26,8 @@ import {
   PITCH_LIMIT,
   RAMP,
   SHADES,
+  type ToneLut,
+  buildToneLut,
   clamp,
   toGlyphs,
   yawPerPixel,
@@ -45,22 +47,33 @@ export interface AsciiAvatarProps {
 interface Api {
   rotate: (dx: number, dy: number) => void;
   setFace: (on: boolean) => void;
+  /** Default view: portrait framing, facing front, level. */
   reset: () => void;
 }
 
-/** Character cell, CSS px. Small enough to hold facial structure in face mode. */
-const CELL_W = 2.75;
-const CELL_H = 5.1;
+/** Character cell, CSS px. Small enough to hold eyes, brows and beard edge
+ *  in the portrait view; never below MIN_CELL device px, so every mark stays
+ *  a legible glyph. */
+const CELL_W = 2.1;
+const CELL_H = 3.5;
+const MIN_CELL_W = 3;
+const MIN_CELL_H = 5;
+/** Glyphs are drawn slightly taller than the font's cap height so rows
+ *  touch: the face reads as tone, not as ruled lines. */
+const GLYPH_STRETCH_Y = 1.22;
 /** Upper bound on cells per frame; touch devices get a lower budget. */
 const MAX_CELLS_DESKTOP = 46_000;
 const MAX_CELLS_TOUCH = 24_000;
 const REVOLUTION_S = 36;
-const MODE_TRANSITION_MS = 480;
+/** Portrait ↔ full-body camera move. */
+const MODE_TRANSITION_MS = 700;
 /** Model is normalised to 2 units tall, centred on the origin. */
 const BODY_RADIUS = 0.24;
 const HEAD_RADIUS = 0.09;
 
-const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+/** Ease-in-out cubic: the camera starts and settles gently. */
+const ease = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 export default function AsciiAvatar({
   src,
@@ -77,7 +90,9 @@ export default function AsciiAvatar({
   }, [onUnavailable]);
 
   const [ready, setReady] = useState(false);
-  const [face, setFace] = useState(false);
+  /** Portrait (head and shoulders) is the default view. */
+  const [face, setFace] = useState(true);
+  const faceRef = useRef(setFace);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -106,18 +121,21 @@ export default function AsciiAvatar({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
 
-    // ── Scene: soft key from upper left, weak fill, rim to hold the outline.
+    // ── Scene: soft, mostly frontal light so the skin texture (brows, eyes,
+    //    beard, hairline) carries the face; a gentle key from the upper left
+    //    models the nose and cheekbones, and a low rim holds the outline
+    //    without lighting the top of the head.
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 40);
     const pivot = new THREE.Group();
     scene.add(pivot);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3a3a, 1.1));
-    const key = new THREE.DirectionalLight(0xffffff, 2.4);
-    key.position.set(-2.5, 3.5, 5);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.7);
-    fill.position.set(3, 1, 3);
-    const rim = new THREE.DirectionalLight(0xffffff, 1.2);
-    rim.position.set(0, 3, -5);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x4a4a4a, 0.85));
+    const key = new THREE.DirectionalLight(0xffffff, 1.55);
+    key.position.set(-1.6, 1.4, 5);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.85);
+    fill.position.set(2.2, 0.3, 4);
+    const rim = new THREE.DirectionalLight(0xffffff, 0.45);
+    rim.position.set(0, 0.6, -5);
     camera.add(key, fill, rim); // lights follow the viewer, not the model
     scene.add(camera);
 
@@ -130,8 +148,8 @@ export default function AsciiAvatar({
     let yaw = frontYaw;
     let pitch = 0;
     let spinning = autoRotate;
-    let blend = 0; // 0 = full body, 1 = face
-    let blendTarget = 0;
+    let blend = 1; // 0 = full body, 1 = face (the default view)
+    let blendTarget = 1;
     let halfWidth = 0.5;
     let head = { x: 0, z: 0, y: 0.86 };
 
@@ -141,6 +159,7 @@ export default function AsciiAvatar({
     let shades = new Uint8Array(1);
     let scratch = new Float32Array(2);
     let atlas: HTMLCanvasElement | null = null;
+    let lut: ToneLut | undefined;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const coarse = window.matchMedia("(pointer: coarse)");
@@ -152,17 +171,36 @@ export default function AsciiAvatar({
       a.height = cellH * SHADES.length;
       const c = a.getContext("2d")!;
       const family = getComputedStyle(host!).fontFamily || "monospace";
-      const size = Math.min(cellH * 0.98, cellW / 0.6);
+      const size = Math.min(cellH * 0.98, cellW / 0.6) / GLYPH_STRETCH_Y;
       c.font = `500 ${size}px ${family}`;
       c.textAlign = "center";
       c.textBaseline = "middle";
       SHADES.forEach((shade, s) => {
         c.fillStyle = shade;
         for (let g = 1; g < RAMP.length; g++) {
-          c.fillText(RAMP[g], g * cellW + cellW / 2, s * cellH + cellH / 2 + size * 0.04);
+          c.save();
+          c.translate(g * cellW + cellW / 2, s * cellH + cellH / 2);
+          c.scale(1, GLYPH_STRETCH_Y);
+          c.fillText(RAMP[g], 0, size * 0.04);
+          c.restore();
         }
       });
       atlas = a;
+
+      // Measure each glyph's real ink at this cell size (brightest row of the
+      // atlas, alpha only) for the calibrated tone table.
+      const brightest = SHADES.length - 1;
+      const ink = c.getImageData(0, brightest * cellH, cellW * RAMP.length, cellH).data;
+      const coverage = RAMP.split("").map((_, g) => {
+        let sum = 0;
+        for (let y = 0; y < cellH; y++) {
+          for (let x = g * cellW; x < (g + 1) * cellW; x++) {
+            sum += ink[(y * cellW * RAMP.length + x) * 4 + 3];
+          }
+        }
+        return g === 0 ? 0 : sum / (255 * cellW * cellH);
+      });
+      lut = buildToneLut(coverage, SHADES.length);
     }
 
     function frame() {
@@ -188,8 +226,8 @@ export default function AsciiAvatar({
       out!.height = Math.round(cssH * dpr);
 
       // Integer device-pixel cells keep glyphs crisp (no resampling on blit).
-      let cw = Math.max(2, Math.round(CELL_W * dpr));
-      let ch = Math.max(4, Math.round(CELL_H * dpr));
+      let cw = Math.max(MIN_CELL_W, Math.round(CELL_W * dpr));
+      let ch = Math.max(MIN_CELL_H, Math.round(CELL_H * dpr));
       const budget = coarse.matches ? MAX_CELLS_TOUCH : MAX_CELLS_DESKTOP;
       while (Math.floor(out!.width / cw) * Math.floor(out!.height / ch) > budget) {
         cw += 1;
@@ -201,7 +239,10 @@ export default function AsciiAvatar({
       rows = Math.floor(out!.height / ch);
       offX = Math.floor((out!.width - cols * cw) / 2);
       offY = Math.floor((out!.height - rows * ch) / 2);
-      ss = cols * rows > 30_000 ? 1 : 2;
+      // Supersampling per cell: 3×3 renders keep thin features (lash line,
+      // brow) from aliasing into single bright or dark cells.
+      const cells = cols * rows;
+      ss = cells > 40_000 ? 1 : cells > 30_000 ? 2 : 3;
 
       sample.width = cols;
       sample.height = rows;
@@ -265,9 +306,19 @@ export default function AsciiAvatar({
       sampleCtx!.drawImage(renderer.domElement, 0, 0, cols, rows);
       const rgba = sampleCtx!.getImageData(0, 0, cols, rows).data;
 
+      // Portrait: tones are normalised on the face window (the head sits in
+      // the upper middle of the frame), so the white shirt and dark suit
+      // can't compress the range the face needs.
+      const focus = blend > 0.5
+        ? {
+            x0: Math.floor(cols * 0.28), x1: Math.ceil(cols * 0.72),
+            y0: Math.floor(rows * 0.2), y1: Math.ceil(rows * 0.66),
+          }
+        : undefined;
       toGlyphs(
         rgba, cols, rows,
-        { sharpen: 0.55 + 0.35 * blend, gamma: 0.9 },
+        // Full body: a slightly lifted gamma keeps the dark suit's folds legible.
+        { sharpen: 0.35 + 0.25 * blend, gamma: 0.85 + 0.15 * blend, focus, lut },
         glyphs, shades, scratch,
       );
 
@@ -309,6 +360,9 @@ export default function AsciiAvatar({
         spinning = false;
         yaw = frontYaw;
         pitch = 0;
+        blendTarget = 1;
+        lastT = 0;
+        faceRef.current(true);
         schedule();
       },
     };
@@ -474,11 +528,11 @@ export default function AsciiAvatar({
         <button
           type="button"
           disabled={!ready}
-          aria-pressed={face}
           onClick={toggleFace}
-          className={`py-1.5 transition-colors disabled:opacity-40 ${face ? "text-term-green" : "text-fg-secondary hover:text-fg"}`}
+          aria-label={face ? "Show full body" : "Show face close-up"}
+          className="w-[17ch] py-1.5 text-fg-secondary transition-colors hover:text-fg disabled:opacity-40"
         >
-          [ FACE ]
+          {face ? "[ FULL BODY ]" : "[ FACE ]"}
         </button>
         <button
           type="button"
