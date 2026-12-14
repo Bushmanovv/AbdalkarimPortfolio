@@ -12,6 +12,13 @@ import { useState } from "react";
  * unavailable at runtime, the slot removes itself and the hero looks exactly
  * as it did before the avatar existed.
  */
+/**
+ * ASCII conversion is OFF while the model's facial likeness is under review:
+ * the slot shows the plain shaded 3D model. Turn back on only after the
+ * likeness is approved.
+ */
+const ASCII_ENABLED = false;
+
 const AsciiAvatar = dynamic(() => import("./AsciiAvatar"), {
   ssr: false,
   loading: () => null,
@@ -22,7 +29,11 @@ export function HeroAvatar({ src, className = "" }: { src: string; className?: s
   if (unavailable) return null;
   return (
     <div data-avatar="" className={className}>
-      <AsciiAvatar src={src} onUnavailable={() => setUnavailable(true)} />
+      <AsciiAvatar
+        src={src}
+        ascii={ASCII_ENABLED}
+        onUnavailable={() => setUnavailable(true)}
+      />
     </div>
   );
 }

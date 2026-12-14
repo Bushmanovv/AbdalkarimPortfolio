@@ -40,6 +40,11 @@ export interface AsciiAvatarProps {
   frontYaw?: number;
   /** Opt-in idle spin, one revolution per 36 s. Off by default. */
   autoRotate?: boolean;
+  /**
+   * false = show the plain shaded 3D model instead of ASCII, for reviewing
+   * the model's likeness. Interaction and framing are identical.
+   */
+  ascii?: boolean;
   /** Called when the model or WebGL is unavailable; the parent hides us. */
   onUnavailable?: (reason: string) => void;
 }
@@ -79,6 +84,7 @@ export default function AsciiAvatar({
   src,
   frontYaw = 0,
   autoRotate = false,
+  ascii = true,
   onUnavailable,
 }: AsciiAvatarProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -117,6 +123,12 @@ export default function AsciiAvatar({
       return fail("webgl");
     }
     renderer.setPixelRatio(1);
+    if (!ascii) {
+      const gl = renderer.domElement;
+      gl.setAttribute("aria-hidden", "true");
+      gl.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+      host.appendChild(gl);
+    }
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
@@ -246,7 +258,8 @@ export default function AsciiAvatar({
 
       sample.width = cols;
       sample.height = rows;
-      renderer.setSize(cols * ss, rows * ss, false);
+      if (ascii) renderer.setSize(cols * ss, rows * ss, false);
+      else renderer.setSize(out!.width, out!.height, false);
       glyphs = new Int8Array(cols * rows);
       shades = new Uint8Array(cols * rows);
       scratch = new Float32Array(cols * rows * 2);
@@ -298,6 +311,7 @@ export default function AsciiAvatar({
       camera.lookAt(f.x, f.y, 0);
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
+      if (!ascii) return; // model preview: the WebGL canvas itself is shown
 
       // Same task as the render, so the drawing buffer is still intact.
       sampleCtx!.imageSmoothingEnabled = true;
@@ -488,10 +502,11 @@ export default function AsciiAvatar({
       document.removeEventListener("visibilitychange", onVisibility);
       reduceMotion.removeEventListener("change", onMotion);
       disposeTree(pivot);
+      if (!ascii) renderer.domElement.remove();
       renderer.dispose();
       renderer.forceContextLoss();
     };
-  }, [src, frontYaw, autoRotate]);
+  }, [src, frontYaw, autoRotate, ascii]);
 
   const toggleFace = () => {
     const next = !face;
