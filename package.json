@@ -14,7 +14,8 @@
     "framer-motion": "^13.1.0",
     "next": "^16.3.1",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "three": "^0.186.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
@@ -22,6 +23,7 @@
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "@types/three": "^0.186.0",
     "eslint": "^9.39.1",
     "eslint-config-next": "^16.3.1",
     "tailwindcss": "^4.3.3",

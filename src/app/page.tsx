@@ -1,5 +1,9 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import Link from "next/link";
 
+import { HeroAvatar } from "@/components/avatar/HeroAvatar";
 import { BootOverlay } from "@/components/home/BootOverlay";
 import { SectionWatcher } from "@/components/terminal/SectionWatcher";
 import { ProjectCard } from "@/components/projects/ProjectCard";
@@ -10,6 +14,14 @@ import { Status } from "@/components/ui/Status";
 import { profile } from "@/data/profile";
 import { experience } from "@/data/experience";
 import { featuredProjects, publishedProjects } from "@/data/projects";
+import { asset } from "@/lib/site";
+
+/**
+ * Personal 3D model for the hero's ASCII avatar. Checked when the page is
+ * rendered (each request in dev, once at build for the static export): with
+ * no model, the avatar code is never sent and the hero is unchanged.
+ */
+const AVATAR_MODEL = "/models/abdalkarim.glb";
 
 /** Small stat strip under the hero — every figure derives from real data. */
 const capabilities = [
@@ -20,6 +32,8 @@ const capabilities = [
 ];
 
 export default function HomePage() {
+  const hasAvatar = existsSync(path.join(process.cwd(), "public", AVATAR_MODEL));
+
   return (
     <>
       <BootOverlay />
@@ -29,82 +43,99 @@ export default function HomePage() {
         <div aria-hidden="true" className="grid-texture absolute inset-0" />
 
         <div className="relative mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-24">
-          <div data-boot-target="meta">
-            <Prompt command="./start" className="mb-8" />
-          </div>
-
-          <p
-            data-boot-target="meta"
-            className="font-mono text-[11px] tracking-[0.2em] text-fg-muted"
-          >
-            {profile.degree.toUpperCase()} — {profile.university.toUpperCase()}
-          </p>
-
-          <h1
-            data-boot-target="name"
-            className="mt-4 font-mono text-4xl font-bold leading-[1.05] tracking-tight text-fg sm:text-6xl lg:text-7xl"
-          >
-            ABDALKARIM
-            <br />
-            DWIKAT
-          </h1>
-
-          <p
-            data-boot-target="title"
-            className="mt-5 font-mono text-xl text-term-green sm:text-2xl"
-          >
-            {profile.primaryTitle}
-          </p>
-
-          <p
-            data-boot-target="meta"
-            className="mt-3 font-mono text-[12px] text-fg-muted sm:text-[13px]"
-          >
-            {profile.domains.join(" · ")}
-          </p>
-
-          <p
-            data-boot-target="intro"
-            className="prose-body mt-7 max-w-xl text-[15px] sm:text-base"
-          >
-            {profile.heroStatement}
-          </p>
-
-          {/* Primary calls to action. */}
           <div
-            data-boot-target="actions"
-            className="mt-9 flex flex-wrap gap-2.5"
+            className={
+              hasAvatar
+                ? "xl:grid xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] xl:gap-x-10"
+                : undefined
+            }
           >
-            <ButtonLink href="/projects" variant="primary">
-              [ VIEW PROJECTS ]
-            </ButtonLink>
-            <ButtonLink href={profile.resumeUrl} variant="secondary" external>
-              [ RESUME.PDF ]
-            </ButtonLink>
-            <ButtonLink href="/contact" variant="secondary">
-              [ CONTACT ]
-            </ButtonLink>
-          </div>
+            <div>
+              <div data-boot-target="meta">
+                <Prompt command="./start" className="mb-8" />
+              </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs">
-            <a
-              href={profile.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-fg-secondary transition-colors hover:text-term-cyan"
-            >
-              GitHub <span aria-hidden="true">↗</span>
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
-            <a
-              href={profile.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-fg-secondary transition-colors hover:text-term-cyan"
-            >
-              LinkedIn <span aria-hidden="true">↗</span>
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
+              <p
+                data-boot-target="meta"
+                className="font-mono text-[11px] tracking-[0.2em] text-fg-muted"
+              >
+                {profile.degree.toUpperCase()} — {profile.university.toUpperCase()}
+              </p>
+
+              <h1
+                data-boot-target="name"
+                className="mt-4 font-mono text-4xl font-bold leading-[1.05] tracking-tight text-fg sm:text-6xl lg:text-7xl"
+              >
+                ABDALKARIM
+                <br />
+                DWIKAT
+              </h1>
+
+              <p
+                data-boot-target="title"
+                className="mt-5 font-mono text-xl text-term-green sm:text-2xl"
+              >
+                {profile.primaryTitle}
+              </p>
+
+              <p
+                data-boot-target="meta"
+                className="mt-3 font-mono text-[12px] text-fg-muted sm:text-[13px]"
+              >
+                {profile.domains.join(" · ")}
+              </p>
+
+              <p
+                data-boot-target="intro"
+                className="prose-body mt-7 max-w-xl text-[15px] sm:text-base"
+              >
+                {profile.heroStatement}
+              </p>
+
+              {/* Primary calls to action. */}
+              <div
+                data-boot-target="actions"
+                className="mt-9 flex flex-wrap gap-2.5"
+              >
+                <ButtonLink href="/projects" variant="primary">
+                  [ VIEW PROJECTS ]
+                </ButtonLink>
+                <ButtonLink href={profile.resumeUrl} variant="secondary" external>
+                  [ RESUME.PDF ]
+                </ButtonLink>
+                <ButtonLink href="/contact" variant="secondary">
+                  [ CONTACT ]
+                </ButtonLink>
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs">
+                <a
+                  href={profile.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-fg-secondary transition-colors hover:text-term-cyan"
+                >
+                  GitHub <span aria-hidden="true">↗</span>
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+                <a
+                  href={profile.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-fg-secondary transition-colors hover:text-term-cyan"
+                >
+                  LinkedIn <span aria-hidden="true">↗</span>
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </div>
+            </div>
+
+            {hasAvatar && (
+              <HeroAvatar
+                src={asset(AVATAR_MODEL)}
+                className="mx-auto mt-12 h-[clamp(360px,64svh,540px)] w-full max-w-md xl:mt-0 xl:h-full xl:min-h-[460px] xl:max-w-none"
+              />
+            )}
           </div>
 
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-6">
