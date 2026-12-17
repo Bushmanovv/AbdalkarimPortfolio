@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useSyncExternalStore } from "react";
 
 import { Status } from "@/components/ui/Status";
+import { apps, type AppId } from "@/os/apps";
 import { WORKSPACES } from "@/os/window-manager";
 import { cn } from "@/lib/utils";
 
@@ -117,9 +118,9 @@ export function SystemBar() {
       </button>
 
       {focusedWin ? (
-        <span className="ml-2 hidden truncate text-fg-muted md:inline">
-          <span aria-hidden="true">· </span>
-          {focusedWin.title}
+        <span className="ml-1 hidden min-w-0 items-center gap-1.5 border-l border-line pl-3 text-fg-secondary md:flex">
+          <OsIcon name={apps[focusedWin.app as AppId]?.id ?? "welcome"} size={12} className="shrink-0 text-fg-muted" />
+          <span className="truncate">{focusedWin.title}</span>
         </span>
       ) : null}
 
@@ -161,7 +162,9 @@ export function SystemBar() {
           <kbd className="hidden border border-line px-1 text-[10px] text-fg-muted sm:inline">⌘K</kbd>
         </button>
 
+        <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-line md:block" />
         <Status label="ONLINE" pulse className="mx-2 hidden text-[11px] md:inline-flex" />
+        <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-line sm:block" />
 
         <Clock />
       </div>

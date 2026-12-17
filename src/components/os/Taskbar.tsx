@@ -24,6 +24,14 @@ const accentText = {
   neutral: "text-fg-secondary",
 } as const;
 
+const accentBg = {
+  green: "bg-term-green",
+  cyan: "bg-term-cyan",
+  purple: "bg-term-purple",
+  yellow: "bg-term-yellow",
+  neutral: "bg-fg-muted",
+} as const;
+
 export function Taskbar() {
   const desktop = useDesktop();
   const { state } = desktop;
@@ -99,7 +107,7 @@ export function Taskbar() {
               >
                 <OsIcon name={id} size={17} className={accentText[def.accent]} />
                 {running ? (
-                  <span aria-hidden="true" className="absolute bottom-0.5 h-[2px] w-1.5 bg-fg-muted" />
+                  <span aria-hidden="true" className={cn("absolute bottom-0.5 h-[2px] w-2", accentBg[def.accent])} />
                 ) : null}
               </button>
             </li>
