@@ -50,6 +50,12 @@ jobs:
           NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: npm run build
 
+      # The 3D workshop's assets include licence-restricted models and stay
+      # out of the repository (public/workshop/ is git-ignored). Fail loudly
+      # if they ever reach the published site before the licences allow it.
+      - name: Guard — no workshop assets in the artifact
+        run: test ! -e out/workshop/build
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./out
