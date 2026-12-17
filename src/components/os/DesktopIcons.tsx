@@ -40,15 +40,6 @@ const accentText = {
   neutral: "text-fg-secondary",
 } as const;
 
-/** The corner mark takes the app's accent colour. */
-const accentBg = {
-  green: "bg-term-green",
-  cyan: "bg-term-cyan",
-  purple: "bg-term-purple",
-  yellow: "bg-term-yellow",
-  neutral: "bg-fg-muted",
-} as const;
-
 /** Where a desktop icon's plain link goes when JavaScript is not running. */
 function fallbackHref(id: AppId): string | undefined {
   if (id === "resume") return asset("/resume.pdf");
@@ -166,35 +157,32 @@ export function DesktopIcons() {
             setSelected(id);
             iconMenu(id, e.clientX, e.clientY);
           },
+          // No permanent frame: like a Linux desktop, the shortcut is the
+          // icon and its label. A highlight appears only on hover, selection
+          // and keyboard focus.
           className: cn(
-            "group flex h-[86px] w-full flex-col items-center gap-1.5 px-1 pt-2 outline-none sm:w-[88px]",
-            "focus-visible:outline-1 focus-visible:outline-offset-0",
+            "group flex h-[86px] w-full flex-col items-center gap-1 border px-1 pt-2 outline-none transition-colors duration-150 sm:w-[88px]",
+            isSelected
+              ? "border-term-green/35 bg-term-green/[0.09]"
+              : "border-transparent hover:border-line/80 hover:bg-fg/[0.04]",
+            "focus-visible:border-term-green/60 focus-visible:bg-term-green/[0.06]",
           ),
         };
         const body = (
           <>
-            {/* A framed tile on an opaque-enough backing that the wallpaper
-                never fights the glyph, with a small accent corner mark. */}
-            <span
+            <OsIcon
+              name={id}
+              size={34}
+              strokeWidth={1.35}
               className={cn(
-                "relative flex h-12 w-12 items-center justify-center border backdrop-blur-[2px] transition-colors duration-150",
-                isSelected
-                  ? "border-term-green/60 bg-term-green/[0.12]"
-                  : "border-line bg-bg/80 group-hover:border-line-strong group-hover:bg-panel/90",
+                "os-icon-glyph shrink-0 transition-transform duration-150 group-hover:-translate-y-px",
+                accentText[def.accent],
               )}
-            >
-              <span aria-hidden="true" className={cn("absolute -left-px -top-px h-px w-2.5", accentBg[def.accent])} />
-              <span aria-hidden="true" className={cn("absolute -left-px -top-px h-2.5 w-px", accentBg[def.accent])} />
-              <OsIcon
-                name={id}
-                size={22}
-                className={cn(accentText[def.accent], "transition-transform duration-150 group-hover:-translate-y-px")}
-              />
-            </span>
+            />
             <span
               className={cn(
-                "max-w-full truncate px-1.5 py-px font-mono text-[11px] leading-4",
-                isSelected ? "bg-term-green/20 text-fg" : "bg-bg/70 text-fg-secondary group-hover:text-fg",
+                "os-icon-label mt-0.5 max-w-full truncate px-1.5 py-px font-mono text-[11px] leading-4",
+                isSelected ? "bg-term-green/25 text-fg" : "text-fg-secondary group-hover:text-fg",
               )}
             >
               {label}
