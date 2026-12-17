@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
 import { profile } from "@/data/profile";
 import { previewAllowed as bootPreviewAllowed } from "@/components/boot/session";
@@ -7,14 +7,20 @@ import { asset, basePath } from "@/lib/site";
 
 import "./globals.css";
 
-const geist = Geist({
-  subsets: ["latin"],
+/*
+ * Self-hosted (next/font/local), so builds never reach out to Google Fonts.
+ * These are the same variable WOFF2 files next/font/google served before,
+ * the "latin" subset of each family, covering the full weight range. The
+ * provenance, checksums and OFL 1.1 license are in ./fonts/.
+ */
+const geist = localFont({
+  src: [{ path: "./fonts/Geist-Latin-wght.woff2", weight: "100 900", style: "normal" }],
   variable: "--font-geist",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
+const jetbrainsMono = localFont({
+  src: [{ path: "./fonts/JetBrainsMono-Latin-wght.woff2", weight: "100 800", style: "normal" }],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
