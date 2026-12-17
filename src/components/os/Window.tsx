@@ -18,6 +18,7 @@ import {
   MIN_W,
   TASKBAR_H,
   TOP_BAR_H,
+  clampRect,
   snapTarget,
   type Rect,
   type WindowMode,
@@ -200,7 +201,12 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
     const dy = e.clientY - d.startY;
 
     if (d.kind === "move") {
-      d.latest = { ...d.start, x: d.start.x + dx, y: Math.max(TOP_BAR_H, d.start.y + dy) };
+      // Same containment as the committed rect, so the preview never shows a
+      // position the window manager would then refuse.
+      d.latest = clampRect(
+        { ...d.start, x: d.start.x + dx, y: d.start.y + dy },
+        { w: window.innerWidth, h: window.innerHeight },
+      );
       ref.current.style.translate = `${d.latest.x - d.start.x}px ${d.latest.y - d.start.y}px`;
       const snap = snapTarget(e.clientX, e.clientY, { w: window.innerWidth, h: window.innerHeight });
       if (snap !== d.snap) {
@@ -224,7 +230,15 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
       y = Math.max(TOP_BAR_H, s.y + (s.h - h));
       h = s.y + s.h - y;
     }
-    d.latest = { x, y, w, h };
+    // Stop the dragged edges at the usable area's edges (so the opposite edge
+    // never shifts), then apply the shared containment.
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const left = Math.max(0, x);
+    const top = Math.max(TOP_BAR_H, y);
+    const right = Math.min(vw, x + w);
+    const bottom = Math.min(vh - TASKBAR_H, y + h);
+    d.latest = clampRect({ x: left, y: top, w: right - left, h: bottom - top }, { w: vw, h: vh });
     cancelAnimationFrame(d.frame);
     d.frame = requestAnimationFrame(() => desktop.resize(win.id, d.latest));
   };

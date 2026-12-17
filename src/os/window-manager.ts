@@ -28,8 +28,6 @@ export const TOP_BAR_H = 32;
 export const TASKBAR_H = 44;
 /** Height of a window title bar, px. */
 export const TITLE_H = 34;
-/** How much of a window must stay on screen horizontally, px. */
-export const MIN_VISIBLE = 96;
 /** Smallest a window may be resized to. */
 export const MIN_W = 320;
 export const MIN_H = 200;
@@ -144,16 +142,18 @@ const clamp = (v: number, lo: number, hi: number) =>
   hi < lo ? lo : v < lo ? lo : v > hi ? hi : v;
 
 /**
- * Keeps a window reachable: its title bar can never leave the usable area
- * vertically, and at least MIN_VISIBLE px of it stays on screen horizontally,
- * so there is always something to grab.
+ * Keeps a window wholly inside the usable area — below the system bar, above
+ * the taskbar, within the viewport's sides — shrinking it first if it is
+ * larger than the area. A window can therefore never slide under a bar or off
+ * screen, whether it is moved, resized, restored or the viewport changes.
+ * On an area smaller than the minimum size, the area wins.
  */
 export function clampRect(r: Rect, vp: Viewport): Rect {
   const area = usableArea(vp);
-  const w = clamp(Math.round(r.w), Math.min(MIN_W, area.w), Math.max(MIN_W, area.w));
-  const h = clamp(Math.round(r.h), Math.min(MIN_H, area.h), Math.max(MIN_H, area.h));
-  const x = clamp(Math.round(r.x), MIN_VISIBLE - w, area.w - MIN_VISIBLE);
-  const y = clamp(Math.round(r.y), area.y, area.y + area.h - TITLE_H);
+  const w = clamp(Math.round(r.w), Math.min(MIN_W, area.w), area.w);
+  const h = clamp(Math.round(r.h), Math.min(MIN_H, area.h), area.h);
+  const x = clamp(Math.round(r.x), area.x, area.x + area.w - w);
+  const y = clamp(Math.round(r.y), area.y, area.y + area.h - h);
   return { x, y, w, h };
 }
 

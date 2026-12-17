@@ -6,10 +6,8 @@ import assert from "node:assert/strict";
 
 import {
   MIN_H,
-  MIN_VISIBLE,
   MIN_W,
   TASKBAR_H,
-  TITLE_H,
   TOP_BAR_H,
   WORKSPACES,
   clampRect,
@@ -129,17 +127,45 @@ test("snap targets: top edge maximises, side edges snap, none on phones", () => 
   assert.equal(snapTarget(2, 400, phone), null);
 });
 
-test("moving a window can never strand it off screen", () => {
+/** True when the rect lies wholly between the bars and inside the viewport. */
+function inside(r: { x: number; y: number; w: number; h: number }, v: { w: number; h: number }) {
+  return r.x >= 0 && r.y >= TOP_BAR_H && r.x + r.w <= v.w && r.y + r.h <= v.h - TASKBAR_H;
+}
+
+test("moving a window can never put it under a bar or off screen", () => {
   let s = open(emptyState, "a");
   const id = byApp(s, "a").id;
   s = reduce(s, { type: "move", id, x: -5000, y: -5000, vp });
   let r = byApp(s, "a").rect;
-  assert.equal(r.x + r.w, MIN_VISIBLE);
+  assert.equal(r.x, 0);
   assert.equal(r.y, TOP_BAR_H);
   s = reduce(s, { type: "move", id, x: 99999, y: 99999, vp });
   r = byApp(s, "a").rect;
-  assert.equal(r.x, vp.w - MIN_VISIBLE);
-  assert.equal(r.y, vp.h - TASKBAR_H - TITLE_H);
+  assert.equal(r.x + r.w, vp.w);
+  assert.equal(r.y + r.h, vp.h - TASKBAR_H, "the bottom edge stops at the taskbar");
+  assert.ok(inside(r, vp));
+});
+
+test("windows larger than the usable area are shrunk to fit it", () => {
+  const r = clampRect({ x: 0, y: 0, w: 5000, h: 5000 }, vp);
+  const a = usableArea(vp);
+  assert.deepEqual(r, a);
+  const tiny = { w: 300, h: 200 };
+  const t = clampRect({ x: 50, y: 50, w: 640, h: 560 }, tiny);
+  assert.ok(inside(t, tiny), JSON.stringify(t));
+});
+
+test("restoring a maximised window after the viewport shrank stays usable", () => {
+  let s = open(emptyState, "a");
+  const id = byApp(s, "a").id;
+  s = reduce(s, { type: "move", id, x: 900, y: 500, vp });
+  s = reduce(s, { type: "toggleMaximize", id });
+  const small = { w: 1024, h: 600 };
+  s = reduce(s, { type: "viewport", vp: small });
+  s = reduce(s, { type: "toggleMaximize", id });
+  const w = byApp(s, "a");
+  assert.equal(w.mode, "normal");
+  assert.ok(inside(frameOf(w, small), small), JSON.stringify(w.rect));
 });
 
 test("resize respects the minimum size", () => {
@@ -156,7 +182,7 @@ test("a viewport shrink pulls windows back into reach; phones maximise", () => {
   s = reduce(s, { type: "move", id, x: 1300, y: 700, vp });
   s = reduce(s, { type: "viewport", vp: { w: 800, h: 600 } });
   const r = byApp(s, "a").rect;
-  assert.ok(r.x <= 800 - MIN_VISIBLE && r.y <= 600 - TASKBAR_H - TITLE_H);
+  assert.ok(inside(r, { w: 800, h: 600 }), JSON.stringify(r));
   s = reduce(s, { type: "viewport", vp: phone });
   assert.equal(byApp(s, "a").mode, "maximized");
 });
