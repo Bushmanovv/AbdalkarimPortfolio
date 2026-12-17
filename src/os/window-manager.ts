@@ -251,7 +251,9 @@ export function reduce(state: WMState, action: WMAction): WMState {
       if (action.singleton) {
         const existing = state.windows.find((w) => w.app === action.app);
         if (existing) {
-          return raise(state, existing.id, action.arg !== undefined ? { arg: action.arg } : {});
+          // The launch argument always follows the latest launch: no
+          // argument means the app's default view (e.g. Projects' index).
+          return raise(state, existing.id, { arg: action.arg });
         }
       }
       const seq = state.seq + 1;

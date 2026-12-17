@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { publishedProjects } from "@/data/projects";
@@ -13,10 +12,8 @@ import { OsIcon } from "./icons";
 /**
  * Application launcher and system search (⌘K / Ctrl+K).
  *
- * Batch A scope: applications, plus projects by title, technology and
- * category. Projects open their standalone page until the Project Viewer app
- * lands (Batch C); files, commands, skills and experience join the index with
- * the virtual file system (Batch B/C).
+ * Applications, plus projects by title, technology and category. A project
+ * opens in the Projects app, on its own detail view.
  *
  * Combobox pattern: focus stays in the input, arrow keys move the active
  * option, Enter opens it, Escape closes and returns focus.
@@ -67,7 +64,6 @@ function searchProjects(q: string): Result[] {
 
 export default function Launcher() {
   const desktop = useDesktop();
-  const router = useRouter();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -97,10 +93,7 @@ export default function Launcher() {
   const run = (r: Result | undefined) => {
     if (!r) return;
     if (r.kind === "app") desktop.launch(r.app.id, { opener: returnFocus.current });
-    else {
-      desktop.setLauncherOpen(false);
-      router.push(`/projects/${r.slug}`);
-    }
+    else desktop.launch("projects", { arg: r.slug, opener: returnFocus.current });
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {

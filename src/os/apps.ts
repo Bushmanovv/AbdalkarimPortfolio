@@ -92,8 +92,7 @@ export const apps: Record<AppId, AppDefinition> = {
     singleton: true,
     href: "/about",
     summary: "Biography, engineering philosophy, languages",
-    status: "planned",
-    batch: "C",
+    status: "ready",
     keywords: ["about", "whoami", "bio", "biography", "languages", "philosophy"],
   },
   projects: {
@@ -104,8 +103,7 @@ export const apps: Record<AppId, AppDefinition> = {
     singleton: true,
     href: "/projects",
     summary: "Featured systems and lab projects",
-    status: "planned",
-    batch: "C",
+    status: "ready",
     keywords: ["projects", "portfolio", "work", "neurograsp", "risc", "uvm"],
   },
   experience: {
@@ -116,8 +114,7 @@ export const apps: Record<AppId, AppDefinition> = {
     singleton: true,
     href: "/experience",
     summary: "Professional history and internships",
-    status: "planned",
-    batch: "C",
+    status: "ready",
     keywords: ["experience", "work", "jobs", "career", "internship", "git log"],
   },
   education: {
@@ -128,8 +125,7 @@ export const apps: Record<AppId, AppDefinition> = {
     singleton: true,
     href: "/education",
     summary: "Degree, coursework and certifications",
-    status: "planned",
-    batch: "C",
+    status: "ready",
     keywords: ["education", "degree", "university", "birzeit", "certifications"],
   },
   skills: {
@@ -140,8 +136,7 @@ export const apps: Record<AppId, AppDefinition> = {
     singleton: true,
     href: "/skills",
     summary: "Engineering stack, grouped by domain",
-    status: "planned",
-    batch: "C",
+    status: "ready",
     keywords: ["skills", "stack", "technologies", "tree", "languages"],
   },
   resume: {
@@ -194,8 +189,7 @@ export const apps: Record<AppId, AppDefinition> = {
     singleton: true,
     href: "/contact",
     summary: "Email, GitHub, LinkedIn",
-    status: "planned",
-    batch: "C",
+    status: "ready",
     keywords: ["contact", "email", "mail", "github", "linkedin", "hire"],
   },
   editor: {

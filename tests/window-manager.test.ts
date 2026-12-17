@@ -55,6 +55,8 @@ test("singleton apps re-focus the existing window instead of opening another", (
   assert.equal(s.focused, a.id);
   assert.equal(a.minimized, false);
   assert.equal(a.arg, "x");
+  s = open(s, "a", { singleton: true });
+  assert.equal(byApp(s, "a").arg, undefined, "a bare re-launch returns to the default view");
 });
 
 test("focus raises; focusing the top window again does not inflate z", () => {

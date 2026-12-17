@@ -120,6 +120,12 @@ function subscribeDesktop(onChange: () => void) {
 
 const TerminalContext = createContext<TerminalContextValue | null>(null);
 
+/** The terminal if one is mounted (the standalone pages), else null (the
+ *  desktop, whose sections reuse the same components). */
+export function useOptionalTerminal(): TerminalContextValue | null {
+  return useContext(TerminalContext);
+}
+
 export function useTerminal(): TerminalContextValue {
   const ctx = useContext(TerminalContext);
   if (!ctx) throw new Error("useTerminal must be used inside <TerminalProvider>");

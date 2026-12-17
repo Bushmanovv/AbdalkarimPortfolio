@@ -19,6 +19,7 @@ const loaders = {
   terminal: () => import("./apps/TerminalApp"),
   home: () => import("./apps/FilesApp"),
   editor: () => import("./apps/EditorApp"),
+  sections: () => import("./apps/SectionApps"),
   pending: () => import("./apps/PendingApp").then((m) => ({ default: m.PendingApp })),
 };
 
@@ -27,6 +28,14 @@ const TerminalApp = lazy(loaders.terminal);
 const FilesApp = lazy(loaders.home);
 const EditorApp = lazy(loaders.editor);
 const PendingApp = lazy(loaders.pending);
+const section = (name: "AboutApp" | "ContactApp" | "EducationApp" | "ExperienceApp" | "SkillsApp" | "ProjectsApp") =>
+  lazy(() => loaders.sections().then((m) => ({ default: m[name] })));
+const AboutApp = section("AboutApp");
+const ContactApp = section("ContactApp");
+const EducationApp = section("EducationApp");
+const ExperienceApp = section("ExperienceApp");
+const SkillsApp = section("SkillsApp");
+const ProjectsApp = section("ProjectsApp");
 
 function body(app: AppId) {
   switch (app) {
@@ -38,6 +47,18 @@ function body(app: AppId) {
       return <FilesApp />;
     case "editor":
       return <EditorApp />;
+    case "about":
+      return <AboutApp />;
+    case "contact":
+      return <ContactApp />;
+    case "education":
+      return <EducationApp />;
+    case "experience":
+      return <ExperienceApp />;
+    case "skills":
+      return <SkillsApp />;
+    case "projects":
+      return <ProjectsApp />;
     default:
       return apps[app].status === "planned" ? <PendingApp app={app} /> : null;
   }

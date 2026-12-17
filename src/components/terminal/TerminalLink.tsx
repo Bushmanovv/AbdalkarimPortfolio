@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 
-import { useTerminal } from "@/components/terminal/TerminalProvider";
+import { useOptionalTerminal } from "@/components/terminal/TerminalProvider";
 
 interface TerminalLinkProps {
   href: string;
@@ -31,7 +31,9 @@ export function TerminalLink({
   onNavigate,
   ...rest
 }: TerminalLinkProps) {
-  const { runNav } = useTerminal();
+  // Without a terminal (inside the desktop) this is a plain link; the
+  // window turns it into an app launch.
+  const terminal = useOptionalTerminal();
 
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     // Leave modified clicks to the browser.
@@ -45,9 +47,13 @@ export function TerminalLink({
     ) {
       return;
     }
+    if (!terminal) {
+      onNavigate?.();
+      return;
+    }
     event.preventDefault();
     onNavigate?.();
-    runNav(command, href);
+    terminal.runNav(command, href);
   }
 
   return (
@@ -75,7 +81,7 @@ export function TerminalExternalLink({
   children,
   className,
 }: TerminalExternalLinkProps) {
-  const { echoSection } = useTerminal();
+  const terminal = useOptionalTerminal();
 
   return (
     <a
@@ -85,7 +91,7 @@ export function TerminalExternalLink({
       className={className}
       onClick={() => {
         // Unique key per click so repeat clicks still echo.
-        echoSection(`ext:${command}:${Date.now()}`, command);
+        terminal?.echoSection(`ext:${command}:${Date.now()}`, command);
       }}
     >
       {children}
