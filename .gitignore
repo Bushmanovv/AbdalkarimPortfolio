@@ -11,3 +11,6 @@ npm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 review
+
+# 3D workshop web build: local only, licence-restricted (scripts/workshop/sync-assets.sh)
+public/workshop/

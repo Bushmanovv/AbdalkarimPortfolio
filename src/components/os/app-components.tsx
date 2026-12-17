@@ -20,6 +20,7 @@ const loaders = {
   home: () => import("./apps/FilesApp"),
   editor: () => import("./apps/EditorApp"),
   sections: () => import("./apps/SectionApps"),
+  workshop: () => import("./apps/WorkshopApp"),
   pending: () => import("./apps/PendingApp").then((m) => ({ default: m.PendingApp })),
 };
 
@@ -28,6 +29,7 @@ const TerminalApp = lazy(loaders.terminal);
 const FilesApp = lazy(loaders.home);
 const EditorApp = lazy(loaders.editor);
 const PendingApp = lazy(loaders.pending);
+const WorkshopApp = lazy(loaders.workshop);
 const section = (name: "AboutApp" | "ContactApp" | "EducationApp" | "ExperienceApp" | "SkillsApp" | "ProjectsApp") =>
   lazy(() => loaders.sections().then((m) => ({ default: m[name] })));
 const AboutApp = section("AboutApp");
@@ -59,6 +61,8 @@ function body(app: AppId) {
       return <SkillsApp />;
     case "projects":
       return <ProjectsApp />;
+    case "workshop":
+      return <WorkshopApp />;
     default:
       return apps[app].status === "planned" ? <PendingApp app={app} /> : null;
   }
@@ -66,7 +70,10 @@ function body(app: AppId) {
 
 /** Warm every app chunk. Called once the desktop is idle. */
 export function preloadApps() {
-  Object.values(loaders).forEach((load) => void load());
+  // The workshop pulls in three.js and its engine: it loads only when opened.
+  Object.entries(loaders).forEach(([name, load]) => {
+    if (name !== "workshop") void load();
+  });
 }
 
 function Loading() {

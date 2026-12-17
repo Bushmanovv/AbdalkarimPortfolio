@@ -165,9 +165,8 @@ export const apps: Record<AppId, AppDefinition> = {
     accent: "yellow",
     size: { w: 960, h: 620 },
     singleton: true,
-    summary: "3D engineering workshop",
-    status: "planned",
-    batch: "D",
+    summary: "The 3D workbench — its computer boots KARIM.OS",
+    status: "ready",
     keywords: ["workshop", "3d", "room", "desk"],
   },
   homelab: {

@@ -12,6 +12,8 @@ export interface WindowInfo {
    *  singleton is re-launched with a new one. */
   arg?: string;
   focused: boolean;
+  /** False while minimised or on another workspace: heavy apps should rest. */
+  visible: boolean;
 }
 
 export const WindowContext = createContext<WindowInfo | null>(null);

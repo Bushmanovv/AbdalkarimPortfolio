@@ -115,11 +115,11 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
   const titleId = useId();
 
   const focused = state.focused === win.id;
-  const windowInfo = useMemo(
-    () => ({ id: win.id, app: win.app as AppId, arg: win.arg, focused }),
-    [win.id, win.app, win.arg, focused],
-  );
   const hidden = win.minimized || win.workspace !== state.workspace;
+  const windowInfo = useMemo(
+    () => ({ id: win.id, app: win.app as AppId, arg: win.arg, focused, visible: !hidden }),
+    [win.id, win.app, win.arg, focused, hidden],
+  );
   const floating = !compact && win.mode === "normal";
 
   // Move keyboard focus into the window when it *becomes* focused through
