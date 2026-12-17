@@ -48,6 +48,13 @@ export const profile = {
   heroStatement:
     "Building intelligent software and digital systems — from AI-powered applications and embedded intelligence to RTL design and verification.",
 
+  /** The desktop Welcome window's disciplines line and introduction. The
+   *  classic page keeps `domains` / `heroStatement` above. */
+  welcomeDomains: ["Software", "Hardware", "Infrastructure", "Intelligent Systems"],
+
+  welcomeIntro:
+    "Computer engineer exploring the intersection of software, hardware and infrastructure, with a focus on building reliable, intelligent systems.",
+
   positioning:
     "Computer Engineering graduate working across the full stack of the discipline — AI and backend software, real-time ML on embedded Linux, and RTL design and SystemVerilog/UVM verification.",
 } as const;

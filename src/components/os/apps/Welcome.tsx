@@ -37,25 +37,40 @@ export function Welcome() {
             {profile.degree.toUpperCase()} — {profile.university.toUpperCase()}
           </p>
 
-          <h1
-            data-boot-target="name"
-            className="mt-4 font-mono text-[2.4rem] font-bold leading-[1.02] tracking-tight text-fg @[30rem]:text-[2.9rem] @[46rem]:text-[3.1rem]"
-          >
-            ABDALKARIM
-            <br />
-            DWIKAT
-          </h1>
+          <div className="mt-4 flex items-start justify-between gap-4">
+            <h1
+              data-boot-target="name"
+              className="font-mono text-[2.4rem] font-bold leading-[1.02] tracking-tight text-fg @[30rem]:text-[2.9rem] @[46rem]:text-[3.1rem]"
+            >
+              ABDALKARIM
+              <br />
+              DWIKAT
+            </h1>
+            {/* Narrow layout only: a compact portrait beside the name, so it
+                costs no height and the actions stay where they were. */}
+            <div className="relative aspect-[2/3] w-[4.25rem] shrink-0 overflow-hidden border border-line bg-bg @[30rem]:w-[5rem] @[46rem]:hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized webp */}
+              <img
+                src={asset("/karim-terminal.webp")}
+                alt="Portrait of Abdalkarim Dwikat rendered as phosphor-green terminal art"
+                width={480}
+                height={720}
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
 
           <p data-boot-target="title" className="mt-4 font-mono text-lg text-term-green @[46rem]:text-xl">
             {profile.primaryTitle}
           </p>
 
           <p data-boot-target="meta" className="mt-2 font-mono text-[11px] leading-5 text-fg-muted @[46rem]:text-[12px]">
-            {profile.domains.join(" · ")}
+            {profile.welcomeDomains.join(" · ")}
           </p>
 
           <p data-boot-target="intro" className="prose-body mt-5 max-w-[34rem] text-[14px] @[46rem]:text-[15px]">
-            {profile.heroStatement}
+            {profile.welcomeIntro}
           </p>
 
           <div data-boot-target="actions" className="mt-6 grid grid-cols-2 gap-2 @[30rem]:flex @[30rem]:flex-wrap">
@@ -104,16 +119,12 @@ export function Welcome() {
       <div className="mt-7 border-t border-line pt-5">
         {/* Two versions chosen by CSS, not JS, so server and client markup
             always match. The compact breakpoint mirrors COMPACT_BREAKPOINT. */}
-        <p className="prose-body hidden text-[13px] md:block">
-          This is a working desktop. Open anything from the icons on the left or the taskbar, or press{" "}
-          <kbd className="border border-line px-1 font-mono text-[11px] text-fg-secondary">⌘K</kbd> to search.
-          Windows drag by their title bar, resize from their edges and snap to the screen sides. Close this
-          window whenever you like.
+        <p className="hidden font-mono text-[11px] text-fg-muted md:block">
+          Double-click an icon to open it ·{" "}
+          <kbd className="border border-line px-1 text-[10px] text-fg-secondary">⌘K</kbd> to search
         </p>
-        <p className="prose-body text-[13px] md:hidden">
-          This is a working desktop. Close this window to see the apps, tap one to open it, and use{" "}
-          <span className="font-mono text-[12px] text-fg-secondary">‹</span> to come back. Search is the
-          magnifier in the top bar.
+        <p className="font-mono text-[11px] text-fg-muted md:hidden">
+          Close this window to see the apps · <span className="text-fg-secondary">‹</span> returns here
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5">
           <Status label={profile.status.toUpperCase()} pulse className="text-[11px]" />
