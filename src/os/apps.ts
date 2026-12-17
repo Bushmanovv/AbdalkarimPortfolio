@@ -65,7 +65,7 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "welcome",
     title: "Welcome",
     accent: "green",
-    size: { w: 640, h: 560 },
+    size: { w: 860, h: 560 },
     singleton: true,
     href: "/",
     summary: "Introduction and quick links",
