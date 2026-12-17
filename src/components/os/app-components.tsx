@@ -16,11 +16,32 @@ import { Welcome } from "./apps/Welcome";
 
 const loaders = {
   resume: () => import("./apps/ResumeApp"),
+  terminal: () => import("./apps/TerminalApp"),
+  home: () => import("./apps/FilesApp"),
+  editor: () => import("./apps/EditorApp"),
   pending: () => import("./apps/PendingApp").then((m) => ({ default: m.PendingApp })),
 };
 
 const ResumeApp = lazy(loaders.resume);
+const TerminalApp = lazy(loaders.terminal);
+const FilesApp = lazy(loaders.home);
+const EditorApp = lazy(loaders.editor);
 const PendingApp = lazy(loaders.pending);
+
+function body(app: AppId) {
+  switch (app) {
+    case "resume":
+      return <ResumeApp />;
+    case "terminal":
+      return <TerminalApp />;
+    case "home":
+      return <FilesApp />;
+    case "editor":
+      return <EditorApp />;
+    default:
+      return apps[app].status === "planned" ? <PendingApp app={app} /> : null;
+  }
+}
 
 /** Warm every app chunk. Called once the desktop is idle. */
 export function preloadApps() {
@@ -39,7 +60,7 @@ export function AppContent({ app }: { app: AppId; arg?: string }) {
   if (app === "welcome") return <Welcome />;
   return (
     <Suspense fallback={<Loading />}>
-      {app === "resume" ? <ResumeApp /> : apps[app].status === "planned" ? <PendingApp app={app} /> : null}
+      {body(app)}
     </Suspense>
   );
 }

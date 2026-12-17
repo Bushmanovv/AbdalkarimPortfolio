@@ -8,7 +8,25 @@ import type { AppId } from "@/os/apps";
  * animation, and never pop in after it.
  */
 
-type Glyph = AppId | "search" | "grid" | "close" | "minimize" | "maximize" | "restore" | "desktop" | "power" | "external" | "download" | "chevron";
+type Glyph =
+  | AppId
+  | "search"
+  | "grid"
+  | "close"
+  | "minimize"
+  | "maximize"
+  | "restore"
+  | "desktop"
+  | "power"
+  | "external"
+  | "download"
+  | "chevron"
+  | "folder"
+  | "file"
+  | "file-text"
+  | "up"
+  | "save"
+  | "play";
 
 const paths: Record<Glyph, React.ReactNode> = {
   welcome: (
@@ -83,6 +101,34 @@ const paths: Record<Glyph, React.ReactNode> = {
       <path d="M3 6l9 7 9-7" />
     </>
   ),
+  editor: (
+    <>
+      <path d="M5 3h9l4 4v6" />
+      <path d="M14 3v4h4M5 3v18h7M8 9h5M8 12h6M8 15h3" />
+      <path d="M14 21l.5-2.5L20 13l2 2-5.5 5.5z" />
+    </>
+  ),
+  folder: <path d="M3 6h7l2 2h9v11H3z" />,
+  file: (
+    <>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M14 3v4h4" />
+    </>
+  ),
+  "file-text": (
+    <>
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M14 3v4h4M9 11h6M9 14h6M9 17h4" />
+    </>
+  ),
+  up: <path d="M12 19V5M6 11l6-6 6 6" />,
+  save: (
+    <>
+      <path d="M4 4h13l3 3v13H4z" />
+      <path d="M8 4v5h7V4M8 20v-6h8v6" />
+    </>
+  ),
+  play: <path d="M8 5l11 7-11 7z" />,
   search: (
     <>
       <circle cx="10.5" cy="10.5" r="6" />

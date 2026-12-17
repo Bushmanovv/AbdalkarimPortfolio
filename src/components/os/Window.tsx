@@ -3,6 +3,7 @@
 import {
   memo,
   useEffect,
+  useMemo,
   useId,
   useRef,
   useState,
@@ -24,10 +25,13 @@ import {
   type WindowMode,
   type WindowState,
 } from "@/os/window-manager";
+import { basePath } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { appForPath } from "@/os/routes";
 
 import { useDesktop } from "./DesktopProvider";
 import { OsIcon } from "./icons";
+import { WindowContext } from "./window-context";
 
 /**
  * One application window. Owns only pointer and keyboard *gestures*; the
@@ -111,6 +115,10 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
   const titleId = useId();
 
   const focused = state.focused === win.id;
+  const windowInfo = useMemo(
+    () => ({ id: win.id, app: win.app as AppId, arg: win.arg, focused }),
+    [win.id, win.app, win.arg, focused],
+  );
   const hidden = win.minimized || win.workspace !== state.workspace;
   const floating = !compact && win.mode === "normal";
 
@@ -363,8 +371,28 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
         {/* ── content ───────────────────────────────────────────────── */}
         {/* A container-query context: apps lay out by their window's width,
             not the viewport's, so a narrow window gets the narrow layout. */}
-        <div className="@container relative min-h-0 flex-1 select-text overflow-auto overscroll-contain">
-          <WindowContent>{children}</WindowContent>
+        <div
+          className="@container relative min-h-0 flex-1 select-text overflow-auto overscroll-contain"
+          onClickCapture={(e) => {
+            // Internal links inside an app open the matching app, so reading
+            // never leaves the desktop. Modified clicks, new-tab and download
+            // links, and routes with no app keep the browser's behaviour.
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            const a = (e.target as Element).closest?.("a[href]") as HTMLAnchorElement | null;
+            if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+            const url = new URL(a.href, window.location.href);
+            if (url.origin !== window.location.origin) return;
+            let path = url.pathname;
+            if (basePath && path.startsWith(basePath)) path = path.slice(basePath.length) || "/";
+            const target = appForPath(path);
+            if (!target) return;
+            e.preventDefault();
+            desktop.launch(target.app, { arg: target.arg, opener: a });
+          }}
+        >
+          <WindowContext.Provider value={windowInfo}>
+            <WindowContent>{children}</WindowContent>
+          </WindowContext.Provider>
         </div>
 
         {/* ── resize handles ────────────────────────────────────────── */}

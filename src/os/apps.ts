@@ -27,7 +27,8 @@ export type AppId =
   | "terminal"
   | "workshop"
   | "homelab"
-  | "contact";
+  | "contact"
+  | "editor";
 
 export type AppAccent = "green" | "cyan" | "purple" | "yellow" | "neutral";
 
@@ -80,8 +81,7 @@ export const apps: Record<AppId, AppDefinition> = {
     size: { w: 860, h: 560 },
     singleton: false,
     summary: "Browse /home/karim — projects, experience and documents as files",
-    status: "planned",
-    batch: "B",
+    status: "ready",
     keywords: ["files", "explorer", "folders", "home", "directory"],
   },
   about: {
@@ -161,8 +161,7 @@ export const apps: Record<AppId, AppDefinition> = {
     size: { w: 760, h: 460 },
     singleton: false,
     summary: "Shell over the virtual file system",
-    status: "planned",
-    batch: "B",
+    status: "ready",
     keywords: ["terminal", "shell", "bash", "console", "command", "ssh"],
   },
   workshop: {
@@ -198,6 +197,16 @@ export const apps: Record<AppId, AppDefinition> = {
     status: "planned",
     batch: "C",
     keywords: ["contact", "email", "mail", "github", "linkedin", "hire"],
+  },
+  editor: {
+    id: "editor",
+    title: "Text Editor",
+    accent: "cyan",
+    size: { w: 760, h: 560 },
+    singleton: false,
+    summary: "View and edit text files (changes last for this session)",
+    status: "ready",
+    keywords: ["editor", "text", "notepad", "vim", "nano", "edit", "file"],
   },
 };
 

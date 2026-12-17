@@ -75,6 +75,8 @@ interface DesktopContextValue {
 
   launch: (app: AppId, options?: LaunchOptions) => void;
   close: (id: string) => void;
+  /** Apps set their own window title (e.g. the open file's name). */
+  retitle: (id: string, title: string) => void;
   focus: (id: string) => void;
   minimize: (id: string) => void;
   toggleMinimize: (id: string) => void;
@@ -233,6 +235,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       viewport: readViewport,
       launch,
       close,
+      retitle: (id, title) => act({ type: "retitle", id, title }),
       focus: (id) => act({ type: "focus", id }),
       minimize: (id) => act({ type: "minimize", id }),
       toggleMinimize: (id) => act({ type: "toggleMinimize", id }),

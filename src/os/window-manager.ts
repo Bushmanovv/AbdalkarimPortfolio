@@ -102,6 +102,7 @@ export type WMAction =
       arg?: string;
     }
   | { type: "close"; id: string }
+  | { type: "retitle"; id: string; title: string }
   | { type: "focus"; id: string }
   | { type: "minimize"; id: string }
   | { type: "toggleMinimize"; id: string }
@@ -278,6 +279,12 @@ export function reduce(state: WMState, action: WMAction): WMState {
       const next = { ...state, windows: state.windows.filter((w) => w.id !== action.id) };
       if (state.focused !== action.id) return next;
       return { ...next, focused: topmost(next)?.id ?? null };
+    }
+
+    case "retitle": {
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target || target.title === action.title) return state;
+      return { ...state, windows: update(state, action.id, { title: action.title }) };
     }
 
     case "focus": {
