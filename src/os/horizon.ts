@@ -3,7 +3,7 @@
  * ===============================================================
  *
  * The KARIM.OS wallpaper is a mountain landscape rendered in characters. This
- * module computes it; `components/os/DigitalHorizon.tsx` only draws it.
+ * module computes it; `components/os/wallpaper/DigitalHorizon.tsx` only draws it.
  *
  * Model
  *  - An infinite height field: ridged multifractal noise (sharp crests, soft

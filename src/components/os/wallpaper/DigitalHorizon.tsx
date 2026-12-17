@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { blitFrame } from "@/os/horizon-draw";
+import type { WallpaperEngineProps } from "./Wallpaper";
 import {
   HORIZON_LEVELS,
   HORIZON_RAMP,
@@ -97,7 +98,7 @@ function canUseWorker(): boolean {
   );
 }
 
-export function DigitalHorizon({ covered = false }: { covered?: boolean }) {
+export function DigitalHorizon({ covered = false }: WallpaperEngineProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const coveredRef = useRef(covered);
   const wakeRef = useRef<() => void>(() => {});
@@ -318,7 +319,7 @@ export function DigitalHorizon({ covered = false }: { covered?: boolean }) {
 
     if (!staticMode && canUseWorker()) {
       try {
-        worker = new Worker(new URL("../../os/horizon.worker.ts", import.meta.url), { type: "module" });
+        worker = new Worker(new URL("../../../os/horizon.worker.ts", import.meta.url), { type: "module" });
         worker.onmessage = (e: MessageEvent) => {
           const m = e.data as
             | { type: "frame"; id: number; bitmap: ImageBitmap; computeMs: number; totalMs: number }

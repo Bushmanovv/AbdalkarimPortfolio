@@ -8,10 +8,10 @@ import { isAppId } from "@/os/apps";
 import { AppContent, preloadApps } from "./app-components";
 import { ContextMenu } from "./ContextMenu";
 import { DesktopIcons } from "./DesktopIcons";
-import { DigitalHorizon } from "./DigitalHorizon";
 import { DesktopProvider, useDesktop } from "./DesktopProvider";
 import { SystemBar } from "./SystemBar";
 import { Taskbar } from "./Taskbar";
+import { Wallpaper } from "./wallpaper/Wallpaper";
 import { AppWindow } from "./Window";
 
 /**
@@ -91,22 +91,6 @@ function useShortcuts() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [desktop]);
-}
-
-function Wallpaper({ covered }: { covered: boolean }) {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-      <DigitalHorizon covered={covered} />
-      {/* Calms the landscape behind the icon column, so labels stay legible
-          without dimming the rest of the view. */}
-      <div className="absolute inset-y-0 left-0 w-56 bg-linear-to-r from-bg/85 via-bg/55 to-transparent sm:w-64" />
-      <div className="absolute bottom-10 right-0 h-28 w-72 bg-[radial-gradient(ellipse_at_70%_60%,var(--color-bg)_20%,transparent_72%)] opacity-90" />
-      <div className="absolute bottom-16 right-6 text-right font-mono sm:bottom-[4.5rem] sm:right-8">
-        <p className="text-[13px] tracking-[0.42em] text-fg-muted/45">KARIM.OS</p>
-        <p className="mt-1 text-[10px] tracking-[0.2em] text-fg-muted/35">DESKTOP EDITION</p>
-      </div>
-    </div>
-  );
 }
 
 function DesktopInner() {
