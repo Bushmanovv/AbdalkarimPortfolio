@@ -127,8 +127,14 @@ export async function createWorkshop(opts: WorkshopOptions): Promise<WorkshopHan
     () => null,
   );
   if (!manifest?.variants?.length) throw new WorkshopAssetsMissing("workshop assets are not installed");
-  const family = coarse ? "mobile" : "desktop";
-  const candidates = [`${family}-ktx2`, family, ...manifest.variants].filter(
+  // Variant order from the v006.1 measurements (Chrome, M1):
+  //  - fine pointer: WebP "desktop" first. desktop-ktx2 downloads +14 MB
+  //    (44.4 vs 29.9 MB) and renders slower (10.0 vs 8.3 ms) for no visible
+  //    gain on desktop GPUs.
+  //  - coarse pointer: "mobile-ktx2" first. ~188 MB GPU textures instead of
+  //    ~342 MB at the same PSNR vs Blender; WebP "mobile" as the fallback.
+  const preferred = coarse ? ["mobile-ktx2", "mobile"] : ["desktop", "desktop-ktx2"];
+  const candidates = [...preferred, ...manifest.variants].filter(
     (v, i, a) => manifest.variants.includes(v) && a.indexOf(v) === i,
   );
 
