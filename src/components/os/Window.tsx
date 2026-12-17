@@ -285,11 +285,13 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
         }}
         className={cn(
           "os-window pointer-events-auto absolute flex flex-col overflow-hidden border bg-panel outline-none",
-          focused ? "border-line-strong" : "border-line",
+          focused ? "os-window-focused border-line-strong" : "border-line",
           compact && "os-window-compact",
         )}
         style={{
-          ...frameStyle(compact && !win.centered ? { ...win, mode: "maximized" } : win),
+          // On a phone every window fills the space between the bars — the
+          // first-paint Welcome window included, once the client knows.
+          ...frameStyle(compact ? { ...win, mode: "maximized", centered: false } : win),
           zIndex: 10 + win.z,
         }}
       >
@@ -329,10 +331,15 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
             <OsIcon name={def?.id ?? "welcome"} size={14} className={cn("shrink-0", accentText[def?.accent ?? "neutral"])} />
             <span
               id={titleId}
-              className={cn("truncate font-mono text-[12px]", focused ? "text-fg" : "text-fg-muted")}
+              className={cn("truncate font-mono text-[12px] tracking-wide", focused ? "text-fg" : "text-fg-muted")}
             >
               {win.title}
             </span>
+            {def?.href && def.href !== "/" ? (
+              <span aria-hidden="true" className="hidden truncate font-mono text-[11px] text-fg-muted/70 sm:inline">
+                ~{def.href}
+              </span>
+            ) : null}
           </div>
 
           {!compact ? (
@@ -354,7 +361,9 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
         </div>
 
         {/* ── content ───────────────────────────────────────────────── */}
-        <div className="relative min-h-0 flex-1 select-text overflow-auto overscroll-contain">
+        {/* A container-query context: apps lay out by their window's width,
+            not the viewport's, so a narrow window gets the narrow layout. */}
+        <div className="@container relative min-h-0 flex-1 select-text overflow-auto overscroll-contain">
           <WindowContent>{children}</WindowContent>
         </div>
 
