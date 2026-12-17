@@ -1,0 +1,249 @@
+/**
+ * KARIM.OS — APPLICATION REGISTRY
+ * ===============================
+ *
+ * Every application the desktop can launch is declared here, once. The
+ * desktop icons, taskbar, launcher, search and (later) the shell's `open` /
+ * `launch` commands all read this table; none of them hard-code an app.
+ *
+ * This file is data only — no React, no imports — so it can be unit-tested
+ * and shared with non-UI code. The component for each app is bound in
+ * `components/os/app-components.tsx`, lazily for everything but Welcome.
+ *
+ * `status` is honest about what exists: an app still marked `planned` opens a
+ * window that says which batch delivers it and links to the current
+ * standalone page, so no content becomes unreachable in the meantime.
+ */
+
+export type AppId =
+  | "welcome"
+  | "home"
+  | "about"
+  | "projects"
+  | "experience"
+  | "education"
+  | "skills"
+  | "resume"
+  | "terminal"
+  | "workshop"
+  | "homelab"
+  | "contact";
+
+export type AppAccent = "green" | "cyan" | "purple" | "yellow" | "neutral";
+
+export type AppStatus =
+  /** Implemented in the desktop. */
+  | "ready"
+  /** Declared, window opens with a status note; content arrives later. */
+  | "planned";
+
+export interface AppDefinition {
+  id: AppId;
+  /** Window title and launcher label. */
+  title: string;
+  /** Desktop icon label, when it differs from the title. */
+  label?: string;
+  accent: AppAccent;
+  /** Preferred window size; shrunk to fit small screens. */
+  size: { w: number; h: number };
+  /** Focus the open window instead of starting a second instance. */
+  singleton: boolean;
+  /** Standalone page with the same content — crawlable, shareable, and the
+   *  no-JavaScript fallback for the desktop icon's link. */
+  href?: string;
+  /** One line for the launcher and search results. */
+  summary: string;
+  status: AppStatus;
+  /** Which delivery batch implements a `planned` app. */
+  batch?: "B" | "C" | "D";
+  /** Extra search terms. */
+  keywords: string[];
+}
+
+export const apps: Record<AppId, AppDefinition> = {
+  welcome: {
+    id: "welcome",
+    title: "Welcome",
+    accent: "green",
+    size: { w: 640, h: 560 },
+    singleton: true,
+    href: "/",
+    summary: "Introduction and quick links",
+    status: "ready",
+    keywords: ["start", "intro", "hello", "help"],
+  },
+  home: {
+    id: "home",
+    title: "Files",
+    label: "Home",
+    accent: "neutral",
+    size: { w: 860, h: 560 },
+    singleton: false,
+    summary: "Browse /home/karim — projects, experience and documents as files",
+    status: "planned",
+    batch: "B",
+    keywords: ["files", "explorer", "folders", "home", "directory"],
+  },
+  about: {
+    id: "about",
+    title: "About Me",
+    accent: "green",
+    size: { w: 820, h: 600 },
+    singleton: true,
+    href: "/about",
+    summary: "Biography, engineering philosophy, languages",
+    status: "planned",
+    batch: "C",
+    keywords: ["about", "whoami", "bio", "biography", "languages", "philosophy"],
+  },
+  projects: {
+    id: "projects",
+    title: "Projects",
+    accent: "cyan",
+    size: { w: 920, h: 620 },
+    singleton: true,
+    href: "/projects",
+    summary: "Featured systems and lab projects",
+    status: "planned",
+    batch: "C",
+    keywords: ["projects", "portfolio", "work", "neurograsp", "risc", "uvm"],
+  },
+  experience: {
+    id: "experience",
+    title: "Experience",
+    accent: "cyan",
+    size: { w: 820, h: 600 },
+    singleton: true,
+    href: "/experience",
+    summary: "Professional history and internships",
+    status: "planned",
+    batch: "C",
+    keywords: ["experience", "work", "jobs", "career", "internship", "git log"],
+  },
+  education: {
+    id: "education",
+    title: "Education",
+    accent: "yellow",
+    size: { w: 760, h: 560 },
+    singleton: true,
+    href: "/education",
+    summary: "Degree, coursework and certifications",
+    status: "planned",
+    batch: "C",
+    keywords: ["education", "degree", "university", "birzeit", "certifications"],
+  },
+  skills: {
+    id: "skills",
+    title: "Skills",
+    accent: "purple",
+    size: { w: 820, h: 600 },
+    singleton: true,
+    href: "/skills",
+    summary: "Engineering stack, grouped by domain",
+    status: "planned",
+    batch: "C",
+    keywords: ["skills", "stack", "technologies", "tree", "languages"],
+  },
+  resume: {
+    id: "resume",
+    title: "Resume.pdf",
+    accent: "neutral",
+    size: { w: 760, h: 860 },
+    singleton: true,
+    summary: "Résumé — view, download or open in a new tab",
+    status: "ready",
+    keywords: ["resume", "cv", "pdf", "résumé", "download"],
+  },
+  terminal: {
+    id: "terminal",
+    title: "Terminal",
+    accent: "green",
+    size: { w: 760, h: 460 },
+    singleton: false,
+    summary: "Shell over the virtual file system",
+    status: "planned",
+    batch: "B",
+    keywords: ["terminal", "shell", "bash", "console", "command", "ssh"],
+  },
+  workshop: {
+    id: "workshop",
+    title: "Workshop",
+    accent: "yellow",
+    size: { w: 960, h: 620 },
+    singleton: true,
+    summary: "3D engineering workshop",
+    status: "planned",
+    batch: "D",
+    keywords: ["workshop", "3d", "room", "desk"],
+  },
+  homelab: {
+    id: "homelab",
+    title: "Home Lab",
+    accent: "cyan",
+    size: { w: 860, h: 580 },
+    singleton: true,
+    summary: "Infrastructure, networking and self-hosted services",
+    status: "planned",
+    batch: "D",
+    keywords: ["homelab", "home lab", "infrastructure", "network", "server", "lab"],
+  },
+  contact: {
+    id: "contact",
+    title: "Contact",
+    accent: "green",
+    size: { w: 760, h: 560 },
+    singleton: true,
+    href: "/contact",
+    summary: "Email, GitHub, LinkedIn",
+    status: "planned",
+    batch: "C",
+    keywords: ["contact", "email", "mail", "github", "linkedin", "hire"],
+  },
+};
+
+/** Desktop shortcuts, in display order. */
+export const desktopShortcuts: AppId[] = [
+  "home",
+  "about",
+  "projects",
+  "experience",
+  "education",
+  "skills",
+  "resume",
+  "terminal",
+  "workshop",
+  "homelab",
+  "contact",
+];
+
+/** Taskbar quick-launch pins. */
+export const pinnedApps: AppId[] = ["home", "terminal", "projects", "resume"];
+
+export const appList: AppDefinition[] = Object.values(apps);
+
+export function isAppId(value: string): value is AppId {
+  return Object.prototype.hasOwnProperty.call(apps, value);
+}
+
+/**
+ * Launcher / search ranking. Plain substring scoring — the list is short and
+ * predictable beats clever here. Empty query returns everything in registry
+ * order.
+ */
+export function searchApps(query: string): AppDefinition[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return appList;
+  const scored: { app: AppDefinition; score: number }[] = [];
+  for (const app of appList) {
+    const title = app.title.toLowerCase();
+    const label = (app.label ?? "").toLowerCase();
+    let score = 0;
+    if (title === q || label === q) score = 100;
+    else if (title.startsWith(q) || label.startsWith(q)) score = 80;
+    else if (title.includes(q) || label.includes(q)) score = 60;
+    else if (app.keywords.some((k) => k.startsWith(q))) score = 40;
+    else if (app.keywords.some((k) => k.includes(q)) || app.summary.toLowerCase().includes(q)) score = 20;
+    if (score) scored.push({ app, score });
+  }
+  return scored.sort((a, b) => b.score - a.score).map((s) => s.app);
+}

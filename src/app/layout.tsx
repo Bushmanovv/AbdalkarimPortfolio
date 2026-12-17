@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, JetBrains_Mono } from "next/font/google";
 
-import { AppShell } from "@/components/layout/AppShell";
 import { profile } from "@/data/profile";
 import { previewAllowed as bootPreviewAllowed } from "@/components/boot/session";
 import { asset, basePath } from "@/lib/site";
@@ -194,7 +193,7 @@ setTimeout(function(){d.classList.remove('booting')},6000);
           // Static, developer-authored object — no user input reaches this.
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema) }}
         />
-        <AppShell>{children}</AppShell>
+        {children}
       </body>
     </html>
   );

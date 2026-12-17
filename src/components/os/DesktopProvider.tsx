@@ -1,0 +1,259 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
+import { apps, type AppId } from "@/os/apps";
+import {
+  COMPACT_BREAKPOINT,
+  emptyState,
+  isCompact,
+  reduce,
+  type Rect,
+  type Viewport,
+  type WMAction,
+  type WMState,
+  type WindowMode,
+} from "@/os/window-manager";
+
+/**
+ * DESKTOP SESSION
+ * ===============
+ *
+ * React binding for the window manager plus the desktop-wide UI state that is
+ * not a window: the launcher, the context menu and the boot run counter.
+ *
+ * Everything that changes windows goes through `dispatch` into the pure
+ * reducer in `os/window-manager.ts`; this file only adds what needs the DOM —
+ * the live viewport, focus restoration and the reboot side effects.
+ */
+
+/** Before the first client measurement. Only used to size windows that are
+ *  opened during server rendering (the CSS-centred Welcome window), whose
+ *  rect is replaced by a measured one before it is ever used. */
+const SERVER_VIEWPORT: Viewport = { w: 1440, h: 900 };
+
+export interface MenuItem {
+  label: string;
+  onSelect?: () => void;
+  disabled?: boolean;
+  /** Keyboard hint shown on the right. */
+  hint?: string;
+}
+
+export type MenuEntry = MenuItem | "separator";
+
+export interface ContextMenuState {
+  x: number;
+  y: number;
+  items: MenuEntry[];
+  label: string;
+  /** Focus returns here when the menu closes. */
+  returnFocus?: HTMLElement | null;
+}
+
+export interface LaunchOptions {
+  arg?: string;
+  /** Element that launched the app — focus returns to it on close. */
+  opener?: Element | null;
+}
+
+interface DesktopContextValue {
+  state: WMState;
+  compact: boolean;
+  viewport: () => Viewport;
+
+  launch: (app: AppId, options?: LaunchOptions) => void;
+  close: (id: string) => void;
+  focus: (id: string) => void;
+  minimize: (id: string) => void;
+  toggleMinimize: (id: string) => void;
+  toggleMaximize: (id: string) => void;
+  snap: (id: string, to: WindowMode) => void;
+  move: (id: string, x: number, y: number) => void;
+  resize: (id: string, rect: Rect) => void;
+  materialize: (id: string, rect: Rect) => void;
+  setWorkspace: (n: number) => void;
+  cycle: (dir: 1 | -1) => void;
+  showDesktop: () => void;
+
+  launcherOpen: boolean;
+  setLauncherOpen: (open: boolean | ((v: boolean) => boolean)) => void;
+  menu: ContextMenuState | null;
+  openMenu: (menu: ContextMenuState) => void;
+  closeMenu: () => void;
+
+  /** Incremented by `reboot`; the boot overlay replays when it changes. */
+  bootRun: number;
+  reboot: () => void;
+}
+
+const DesktopContext = createContext<DesktopContextValue | null>(null);
+
+export function useDesktop(): DesktopContextValue {
+  const ctx = useContext(DesktopContext);
+  if (!ctx) throw new Error("useDesktop must be used inside <DesktopProvider>");
+  return ctx;
+}
+
+/** The state every session starts in: the Welcome window, centred by CSS. */
+export function initialDesktopState(): WMState {
+  const welcome = apps.welcome;
+  return reduce(emptyState, {
+    type: "open",
+    app: welcome.id,
+    title: welcome.title,
+    size: welcome.size,
+    vp: SERVER_VIEWPORT,
+    singleton: true,
+    centered: true,
+  });
+}
+
+const COMPACT_QUERY = `(max-width: ${COMPACT_BREAKPOINT - 1}px)`;
+
+function subscribeCompact(onChange: () => void) {
+  const mql = window.matchMedia(COMPACT_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+function readViewport(): Viewport {
+  if (typeof window === "undefined") return SERVER_VIEWPORT;
+  return { w: window.innerWidth, h: window.innerHeight };
+}
+
+export function DesktopProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reduce, undefined, initialDesktopState);
+  const compact = useSyncExternalStore(
+    subscribeCompact,
+    () => window.matchMedia(COMPACT_QUERY).matches,
+    () => false,
+  );
+  const [launcherOpen, setLauncherOpen] = useState(false);
+  const [menu, setMenu] = useState<ContextMenuState | null>(null);
+  const [bootRun, setBootRun] = useState(0);
+
+  const openers = useRef(new Map<string, Element>());
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  });
+
+  // Keep every window reachable through resizes and rotations. Coalesced to
+  // one dispatch per frame.
+  useEffect(() => {
+    let frame = 0;
+    const onResize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => dispatch({ type: "viewport", vp: readViewport() }));
+    };
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  const act = useCallback((action: WMAction) => dispatch(action), []);
+
+  const launch = useCallback((app: AppId, options: LaunchOptions = {}) => {
+    const def = apps[app];
+    const vp = readViewport();
+    const current = stateRef.current;
+    const reused = def.singleton && current.windows.some((w) => w.app === def.id);
+    // Same id scheme as the reducer's `open`, so the opener can be recorded
+    // without waiting for the render.
+    if (!reused && options.opener) openers.current.set(`${def.id}-${current.seq + 1}`, options.opener);
+    dispatch({
+      type: "open",
+      app: def.id,
+      title: def.title,
+      size: def.size,
+      vp,
+      singleton: def.singleton,
+      compact: isCompact(vp),
+      arg: options.arg,
+    });
+    setLauncherOpen(false);
+    setMenu(null);
+  }, []);
+
+  const close = useCallback((id: string) => {
+    const opener = openers.current.get(id);
+    openers.current.delete(id);
+    dispatch({ type: "close", id });
+    // Focus goes back to whatever opened the window, if it is still there;
+    // otherwise the next window takes it (see Window's focus effect), and
+    // with no windows left, the desktop's current icon.
+    requestAnimationFrame(() => {
+      if (opener instanceof HTMLElement && opener.isConnected && !opener.closest("[inert]")) {
+        opener.focus({ preventScroll: true });
+        return;
+      }
+      if (!stateRef.current.focused) {
+        document
+          .querySelector<HTMLElement>('[data-desktop-icons] [tabindex="0"]')
+          ?.focus({ preventScroll: true });
+      }
+    });
+  }, []);
+
+  const reboot = useCallback(() => {
+    setLauncherOpen(false);
+    setMenu(null);
+    openers.current.clear();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Cover the desktop in the same frame, exactly as the pre-paint script
+    // does on a first visit, so the reset is never seen. The boot overlay
+    // removes the class when it finishes; the timeout is its backstop.
+    if (!reduced) {
+      document.documentElement.classList.add("booting");
+      window.setTimeout(() => document.documentElement.classList.remove("booting"), 12000);
+    }
+    dispatch({ type: "reset", state: initialDesktopState() });
+    setBootRun((n) => n + 1);
+  }, []);
+
+  const value = useMemo<DesktopContextValue>(
+    () => ({
+      state,
+      compact,
+      viewport: readViewport,
+      launch,
+      close,
+      focus: (id) => act({ type: "focus", id }),
+      minimize: (id) => act({ type: "minimize", id }),
+      toggleMinimize: (id) => act({ type: "toggleMinimize", id }),
+      toggleMaximize: (id) => act({ type: "toggleMaximize", id }),
+      snap: (id, to) => act({ type: "snap", id, to }),
+      move: (id, x, y) => act({ type: "move", id, x, y, vp: readViewport() }),
+      resize: (id, rect) => act({ type: "resize", id, rect, vp: readViewport() }),
+      materialize: (id, rect) => act({ type: "materialize", id, rect, vp: readViewport() }),
+      setWorkspace: (n) => act({ type: "workspace", n }),
+      cycle: (dir) => act({ type: "cycle", dir }),
+      showDesktop: () => act({ type: "showDesktop" }),
+      launcherOpen,
+      setLauncherOpen,
+      menu,
+      openMenu: setMenu,
+      closeMenu: () => setMenu(null),
+      bootRun,
+      reboot,
+    }),
+    [state, compact, launch, close, act, launcherOpen, menu, bootRun, reboot],
+  );
+
+  return <DesktopContext.Provider value={value}>{children}</DesktopContext.Provider>;
+}

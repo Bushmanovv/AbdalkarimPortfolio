@@ -1,0 +1,408 @@
+/**
+ * KARIM.OS — WINDOW MANAGER
+ * =========================
+ *
+ * The single owner of window state. Every application window — whatever it
+ * renders — is an entry here, and every change to position, size, stacking,
+ * focus or visibility goes through `reduce`. Applications never move, stack or
+ * close themselves directly; they ask the desktop, which dispatches here.
+ *
+ * Pure: no DOM, no React, no imports — so it is unit-testable under plain
+ * `node --test` (see tests/window-manager.test.ts). The viewport is passed in
+ * with every action that needs geometry rather than read from `window`.
+ *
+ * Geometry model
+ * --------------
+ *  - A window in `normal` mode owns a rect (`x, y, w, h`, CSS px).
+ *  - `maximized` / `snap-left` / `snap-right` are derived from the viewport at
+ *    render time by `frameOf`, so they track resizes for free. The rect the
+ *    window had before is kept in `rect` and comes back on restore.
+ *  - `centered` windows (only the first-paint Welcome window) have no pixel
+ *    position yet: the server cannot know the viewport, so CSS centres them.
+ *    The first drag or resize "materialises" the measured rect.
+ */
+
+/** Height of the top system bar, px. Mirrored in the SystemBar markup. */
+export const TOP_BAR_H = 32;
+/** Height of the bottom taskbar, px. Mirrored in the Taskbar markup. */
+export const TASKBAR_H = 44;
+/** Height of a window title bar, px. */
+export const TITLE_H = 34;
+/** How much of a window must stay on screen horizontally, px. */
+export const MIN_VISIBLE = 96;
+/** Smallest a window may be resized to. */
+export const MIN_W = 320;
+export const MIN_H = 200;
+/** Below this width the desktop switches to full-screen app views. */
+export const COMPACT_BREAKPOINT = 768;
+/** Number of virtual workspaces. */
+export const WORKSPACES = 4;
+/** Cascade offset between successively opened windows. */
+const CASCADE = 28;
+/** Gap kept between a fresh window and the usable area's edges. */
+const MARGIN = 12;
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Size {
+  w: number;
+  h: number;
+}
+
+/** Full viewport size; the bars are subtracted by `usableArea`. */
+export interface Viewport {
+  w: number;
+  h: number;
+}
+
+export type WindowMode = "normal" | "maximized" | "snap-left" | "snap-right";
+
+export interface WindowState {
+  id: string;
+  app: string;
+  title: string;
+  /** Normal-mode geometry. Kept while maximized/snapped, for restore. */
+  rect: Rect;
+  mode: WindowMode;
+  minimized: boolean;
+  /** CSS-centred until first moved (see module comment). */
+  centered: boolean;
+  /** Stacking order — higher is on top. */
+  z: number;
+  workspace: number;
+  /** App-specific launch argument (e.g. a file path or project slug). */
+  arg?: string;
+}
+
+export interface WMState {
+  windows: WindowState[];
+  focused: string | null;
+  workspace: number;
+  /** Monotonic counters: z for stacking, seq for ids. */
+  zTop: number;
+  seq: number;
+}
+
+export type WMAction =
+  | {
+      type: "open";
+      app: string;
+      title: string;
+      size: Size;
+      vp: Viewport;
+      /** Re-focus an existing window of this app instead of opening another. */
+      singleton?: boolean;
+      /** Phone-sized screens: open maximised, never floating. */
+      compact?: boolean;
+      /** Let CSS centre it (first paint, before the viewport is known). */
+      centered?: boolean;
+      arg?: string;
+    }
+  | { type: "close"; id: string }
+  | { type: "focus"; id: string }
+  | { type: "minimize"; id: string }
+  | { type: "toggleMinimize"; id: string }
+  | { type: "toggleMaximize"; id: string }
+  | { type: "snap"; id: string; to: WindowMode }
+  | { type: "materialize"; id: string; rect: Rect; vp: Viewport }
+  | { type: "move"; id: string; x: number; y: number; vp: Viewport }
+  | { type: "resize"; id: string; rect: Rect; vp: Viewport }
+  | { type: "viewport"; vp: Viewport }
+  | { type: "workspace"; n: number }
+  | { type: "cycle"; dir: 1 | -1 }
+  | { type: "showDesktop" }
+  | { type: "reset"; state: WMState };
+
+export const emptyState: WMState = {
+  windows: [],
+  focused: null,
+  workspace: 0,
+  zTop: 0,
+  seq: 0,
+};
+
+/* ── geometry ────────────────────────────────────────────────────────────── */
+
+/** The area windows may occupy: between the system bar and the taskbar. */
+export function usableArea(vp: Viewport): Rect {
+  return {
+    x: 0,
+    y: TOP_BAR_H,
+    w: Math.max(0, vp.w),
+    h: Math.max(0, vp.h - TOP_BAR_H - TASKBAR_H),
+  };
+}
+
+export const isCompact = (vp: Viewport) => vp.w < COMPACT_BREAKPOINT;
+
+const clamp = (v: number, lo: number, hi: number) =>
+  hi < lo ? lo : v < lo ? lo : v > hi ? hi : v;
+
+/**
+ * Keeps a window reachable: its title bar can never leave the usable area
+ * vertically, and at least MIN_VISIBLE px of it stays on screen horizontally,
+ * so there is always something to grab.
+ */
+export function clampRect(r: Rect, vp: Viewport): Rect {
+  const area = usableArea(vp);
+  const w = clamp(Math.round(r.w), Math.min(MIN_W, area.w), Math.max(MIN_W, area.w));
+  const h = clamp(Math.round(r.h), Math.min(MIN_H, area.h), Math.max(MIN_H, area.h));
+  const x = clamp(Math.round(r.x), MIN_VISIBLE - w, area.w - MIN_VISIBLE);
+  const y = clamp(Math.round(r.y), area.y, area.y + area.h - TITLE_H);
+  return { x, y, w, h };
+}
+
+/** Where a window is actually drawn, given its mode. */
+export function frameOf(win: WindowState, vp: Viewport): Rect {
+  const a = usableArea(vp);
+  switch (win.mode) {
+    case "maximized":
+      return a;
+    case "snap-left":
+      return { x: a.x, y: a.y, w: Math.floor(a.w / 2), h: a.h };
+    case "snap-right": {
+      const half = Math.floor(a.w / 2);
+      return { x: a.x + half, y: a.y, w: a.w - half, h: a.h };
+    }
+    default:
+      return win.rect;
+  }
+}
+
+/**
+ * Initial rect for a new window: its preferred size shrunk to fit, centred,
+ * then cascaded by how many windows are already open on the workspace so a
+ * new one never lands exactly on top of the last.
+ */
+export function placeWindow(size: Size, vp: Viewport, openCount: number): Rect {
+  const a = usableArea(vp);
+  const w = Math.min(size.w, Math.max(MIN_W, a.w - MARGIN * 2));
+  const h = Math.min(size.h, Math.max(MIN_H, a.h - MARGIN * 2));
+  const step = (openCount % 6) * CASCADE;
+  const x = Math.round((a.w - w) / 2) + step - CASCADE * 2;
+  const y = a.y + Math.round((a.h - h) / 2) + step - CASCADE * 2;
+  return clampRect(
+    {
+      x: clamp(x, MARGIN, Math.max(MARGIN, a.w - w - MARGIN)),
+      y: clamp(y, a.y + MARGIN, Math.max(a.y + MARGIN, a.y + a.h - h - MARGIN)),
+      w,
+      h,
+    },
+    vp,
+  );
+}
+
+/** Edge-snap target for a pointer at (px, py) while dragging, if any. */
+export function snapTarget(px: number, py: number, vp: Viewport, edge = 10): WindowMode | null {
+  if (isCompact(vp)) return null;
+  if (py <= TOP_BAR_H + edge) return "maximized";
+  if (px <= edge) return "snap-left";
+  if (px >= vp.w - edge) return "snap-right";
+  return null;
+}
+
+/* ── queries ─────────────────────────────────────────────────────────────── */
+
+/** Windows on the active workspace, bottom to top. */
+export function visibleStack(state: WMState): WindowState[] {
+  return state.windows
+    .filter((w) => w.workspace === state.workspace)
+    .sort((a, b) => a.z - b.z);
+}
+
+/** The topmost non-minimised window on the active workspace, if any. */
+function topmost(state: WMState, except?: string): WindowState | null {
+  let best: WindowState | null = null;
+  for (const w of state.windows) {
+    if (w.id === except || w.minimized || w.workspace !== state.workspace) continue;
+    if (!best || w.z > best.z) best = w;
+  }
+  return best;
+}
+
+function update(state: WMState, id: string, patch: Partial<WindowState>): WindowState[] {
+  return state.windows.map((w) => (w.id === id ? { ...w, ...patch } : w));
+}
+
+function raise(state: WMState, id: string, patch: Partial<WindowState> = {}): WMState {
+  const target = state.windows.find((w) => w.id === id);
+  if (!target) return state;
+  const zTop = state.zTop + 1;
+  return {
+    ...state,
+    zTop,
+    focused: id,
+    workspace: target.workspace,
+    windows: update(state, id, { ...patch, minimized: false, z: zTop }),
+  };
+}
+
+/* ── reducer ─────────────────────────────────────────────────────────────── */
+
+export function reduce(state: WMState, action: WMAction): WMState {
+  switch (action.type) {
+    case "open": {
+      if (action.singleton) {
+        const existing = state.windows.find((w) => w.app === action.app);
+        if (existing) {
+          return raise(state, existing.id, action.arg !== undefined ? { arg: action.arg } : {});
+        }
+      }
+      const seq = state.seq + 1;
+      const zTop = state.zTop + 1;
+      const id = `${action.app}-${seq}`;
+      const onWorkspace = state.windows.filter((w) => w.workspace === state.workspace).length;
+      const rect = placeWindow(action.size, action.vp, onWorkspace);
+      const win: WindowState = {
+        id,
+        app: action.app,
+        title: action.title,
+        rect,
+        mode: action.compact ? "maximized" : "normal",
+        minimized: false,
+        centered: !!action.centered && !action.compact,
+        z: zTop,
+        workspace: state.workspace,
+        arg: action.arg,
+      };
+      return { ...state, seq, zTop, focused: id, windows: [...state.windows, win] };
+    }
+
+    case "close": {
+      if (!state.windows.some((w) => w.id === action.id)) return state;
+      const next = { ...state, windows: state.windows.filter((w) => w.id !== action.id) };
+      if (state.focused !== action.id) return next;
+      return { ...next, focused: topmost(next)?.id ?? null };
+    }
+
+    case "focus": {
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target) return state;
+      // Already on top and focused: nothing to do (avoids z inflation on
+      // every click inside a window).
+      if (state.focused === action.id && !target.minimized && target.z === state.zTop) return state;
+      return raise(state, action.id);
+    }
+
+    case "minimize": {
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target || target.minimized) return state;
+      const windows = update(state, action.id, { minimized: true });
+      const next = { ...state, windows };
+      return {
+        ...next,
+        focused: state.focused === action.id ? topmost(next, action.id)?.id ?? null : state.focused,
+      };
+    }
+
+    case "toggleMinimize": {
+      // Taskbar semantics: a click on the focused window minimises it; on any
+      // other window (minimised or merely behind) it brings it forward.
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target) return state;
+      if (!target.minimized && state.focused === action.id) {
+        return reduce(state, { type: "minimize", id: action.id });
+      }
+      return raise(state, action.id);
+    }
+
+    case "toggleMaximize": {
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target) return state;
+      return raise(state, action.id, {
+        mode: target.mode === "maximized" ? "normal" : "maximized",
+      });
+    }
+
+    case "snap": {
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target) return state;
+      return raise(state, action.id, { mode: action.to });
+    }
+
+    case "materialize": {
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target || !target.centered) return state;
+      return {
+        ...state,
+        windows: update(state, action.id, { centered: false, rect: clampRect(action.rect, action.vp) }),
+      };
+    }
+
+    case "move": {
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target) return state;
+      const rect = clampRect({ ...target.rect, x: action.x, y: action.y }, action.vp);
+      return {
+        ...state,
+        windows: update(state, action.id, { rect, mode: "normal", centered: false }),
+      };
+    }
+
+    case "resize": {
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target) return state;
+      return {
+        ...state,
+        windows: update(state, action.id, {
+          rect: clampRect(action.rect, action.vp),
+          mode: "normal",
+          centered: false,
+        }),
+      };
+    }
+
+    case "viewport": {
+      // A resize (or rotation) must never strand a window off screen.
+      const compact = isCompact(action.vp);
+      return {
+        ...state,
+        windows: state.windows.map((w) => ({
+          ...w,
+          rect: w.centered ? w.rect : clampRect(w.rect, action.vp),
+          mode: compact && !w.centered ? "maximized" : w.mode,
+        })),
+      };
+    }
+
+    case "workspace": {
+      const n = clamp(Math.round(action.n), 0, WORKSPACES - 1);
+      if (n === state.workspace) return state;
+      const next = { ...state, workspace: n };
+      return { ...next, focused: topmost(next)?.id ?? null };
+    }
+
+    case "cycle": {
+      // Alt+` — walk the active workspace's windows by stacking order,
+      // including minimised ones, which are restored on arrival.
+      // The stack is rotated, so repeated presses visit every window once:
+      // forward raises the bottom window; backward sends the top one down.
+      const stack = visibleStack(state); // bottom → top
+      if (!stack.length) return state;
+      const top = stack[stack.length - 1];
+      if (state.focused !== top.id || top.minimized) return raise(state, top.id);
+      if (stack.length === 1) return state;
+      if (action.dir === 1) return raise(state, stack[0].id);
+      const lowered = { ...state, windows: update(state, top.id, { z: stack[0].z - 1 }) };
+      return raise(lowered, stack[stack.length - 2].id);
+    }
+
+    case "showDesktop": {
+      const windows = state.windows.map((w) =>
+        w.workspace === state.workspace ? { ...w, minimized: true } : w,
+      );
+      return { ...state, windows, focused: null };
+    }
+
+    case "reset":
+      return action.state;
+
+    default:
+      return state;
+  }
+}

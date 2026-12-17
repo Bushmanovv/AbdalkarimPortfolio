@@ -62,13 +62,16 @@ function setPhaseAttr(phase: BootPhase | null) {
   else delete root.dataset.bootPhase;
 }
 
-/** The app shell beneath — inert while it is covered, so focus cannot wander
- *  into controls the visitor cannot see yet. */
+/** The interface beneath — the KARIM.OS desktop, or the classic app shell —
+ *  inert while it is covered, so focus cannot wander into controls the
+ *  visitor cannot see yet. */
 function setShellInert(inert: boolean) {
-  const shell = document.querySelector<HTMLElement>(".terminal-shell");
-  if (!shell) return;
-  if (inert) shell.setAttribute("inert", "");
-  else shell.removeAttribute("inert");
+  document
+    .querySelectorAll<HTMLElement>("[data-desktop-root], .terminal-shell")
+    .forEach((shell) => {
+      if (inert) shell.setAttribute("inert", "");
+      else shell.removeAttribute("inert");
+    });
 }
 
 /**
@@ -86,8 +89,12 @@ function setShellInert(inert: boolean) {
  * Fail-safes, outermost first: the inline <head> script's own timeout; a
  * watchdog that force-completes the cinematic; and a try/catch around every
  * animation frame that reveals the page on any error.
+ *
+ * `run` replays the sequence on demand (KARIM.OS `reboot`): each new value
+ * plays it once more, whatever the session flag says. 0 means "first visit
+ * policy only". Reduced motion still wins — a reboot then simply resets.
  */
-export function BootOverlay() {
+export function BootOverlay({ run = 0 }: { run?: number } = {}) {
   const reduceMotion = useReducedMotion();
 
   const [visible, setVisible] = useState(false);
@@ -163,7 +170,8 @@ export function BootOverlay() {
     }
     const search = window.location.search;
     const preview = isPreviewRequest(search, previewAllowed);
-    if (!shouldBoot({ reducedMotion: !!reduceMotion, alreadyBooted, preview })) return;
+    const forced = run > 0;
+    if (!shouldBoot({ reducedMotion: !!reduceMotion, alreadyBooted, preview: preview || forced })) return;
 
     const requested = presetParam(search, previewAllowed);
     const preset: PresetName = isPresetName(requested) ? requested : defaultPreset;
@@ -190,6 +198,12 @@ export function BootOverlay() {
     // effect cannot trigger a cascading render.
     const timers: ReturnType<typeof setTimeout>[] = [
       setTimeout(() => {
+        // A replay starts from the bare prompt again.
+        setTyped(0);
+        setShowOutput(false);
+        setStep(0);
+        setReady(false);
+        setLaunching(false);
         setPortalReady(true);
         setVisible(true);
         setShellInert(true);
@@ -313,7 +327,7 @@ export function BootOverlay() {
       engineRef.current = null;
       setShellInert(false);
     };
-  }, [reduceMotion, finish]);
+  }, [reduceMotion, finish, run]);
 
   // Let any key or click skip the sequence (Escape included). While tuning,
   // only Escape does — the panel needs the pointer and keyboard.
@@ -386,6 +400,14 @@ export function BootOverlay() {
               buildTargets={buildTargets}
               onFinish={skip}
             />
+          ) : null}
+
+          {/* Discreet skip affordance. Outside the measured terminal block, so
+              it never becomes particles; gone before the cinematic starts. */}
+          {!launching ? (
+            <p className="pointer-events-none absolute bottom-5 right-6 font-mono text-[11px] text-fg-muted/70">
+              press any key to skip
+            </p>
           ) : null}
 
           {/* Fixed block height keeps the sequence from shifting as it grows. */}
