@@ -40,6 +40,15 @@ const accentText = {
   neutral: "text-fg-secondary",
 } as const;
 
+/** The corner mark takes the app's accent colour. */
+const accentBg = {
+  green: "bg-term-green",
+  cyan: "bg-term-cyan",
+  purple: "bg-term-purple",
+  yellow: "bg-term-yellow",
+  neutral: "bg-fg-muted",
+} as const;
+
 /** Where a desktop icon's plain link goes when JavaScript is not running. */
 function fallbackHref(id: AppId): string | undefined {
   if (id === "resume") return asset("/resume.pdf");
@@ -117,7 +126,7 @@ export function DesktopIcons() {
       className={cn(
         "absolute left-0 top-8 bottom-11 z-[1] grid content-start gap-1 p-3",
         // Phone: a home-screen grid. Desktop: icons fill columns top-down.
-        "w-full grid-cols-4 sm:w-auto sm:grid-flow-col sm:grid-cols-none sm:grid-rows-[repeat(auto-fill,88px)]",
+        "w-full grid-cols-4 sm:w-auto sm:grid-flow-col sm:grid-cols-none sm:grid-rows-[repeat(auto-fill,90px)]",
       )}
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) setSelected(null);
@@ -158,26 +167,34 @@ export function DesktopIcons() {
             iconMenu(id, e.clientX, e.clientY);
           },
           className: cn(
-            "group flex h-[84px] w-full flex-col items-center gap-1.5 px-1 pt-2 outline-none sm:w-[84px]",
+            "group flex h-[86px] w-full flex-col items-center gap-1.5 px-1 pt-2 outline-none sm:w-[88px]",
             "focus-visible:outline-1 focus-visible:outline-offset-0",
           ),
         };
         const body = (
           <>
+            {/* A framed tile on an opaque-enough backing that the wallpaper
+                never fights the glyph, with a small accent corner mark. */}
             <span
               className={cn(
-                "flex h-11 w-11 items-center justify-center border transition-colors",
+                "relative flex h-12 w-12 items-center justify-center border backdrop-blur-[2px] transition-colors duration-150",
                 isSelected
-                  ? "border-term-green/50 bg-term-green/10"
-                  : "border-line bg-panel/70 group-hover:border-line-strong",
+                  ? "border-term-green/60 bg-term-green/[0.12]"
+                  : "border-line bg-bg/80 group-hover:border-line-strong group-hover:bg-panel/90",
               )}
             >
-              <OsIcon name={id} size={22} className={accentText[def.accent]} />
+              <span aria-hidden="true" className={cn("absolute -left-px -top-px h-px w-2.5", accentBg[def.accent])} />
+              <span aria-hidden="true" className={cn("absolute -left-px -top-px h-2.5 w-px", accentBg[def.accent])} />
+              <OsIcon
+                name={id}
+                size={22}
+                className={cn(accentText[def.accent], "transition-transform duration-150 group-hover:-translate-y-px")}
+              />
             </span>
             <span
               className={cn(
-                "max-w-full truncate px-1 font-mono text-[11px] leading-4",
-                isSelected ? "bg-term-green/15 text-fg" : "text-fg-secondary group-hover:text-fg",
+                "max-w-full truncate px-1.5 py-px font-mono text-[11px] leading-4",
+                isSelected ? "bg-term-green/20 text-fg" : "bg-bg/70 text-fg-secondary group-hover:text-fg",
               )}
             >
               {label}
