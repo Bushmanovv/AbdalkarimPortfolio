@@ -268,15 +268,6 @@ html.booting::before {
    ══════════════════════════════════════════════════════════════════════════ */
 
 @layer components {
-  .os-wallpaper-grid {
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--color-line) 38%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--color-line) 38%, transparent) 1px, transparent 1px);
-    background-size: 56px 56px;
-    background-position: -1px -1px;
-    mask-image: radial-gradient(ellipse 85% 75% at 50% 45%, #000 25%, transparent 80%);
-  }
-
   .os-window {
     box-shadow:
       0 28px 70px -24px rgb(0 0 0 / 0.75),
