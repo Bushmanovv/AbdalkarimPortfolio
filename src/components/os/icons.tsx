@@ -101,6 +101,12 @@ const paths: Record<Glyph, React.ReactNode> = {
       <path d="M3 6l9 7 9-7" />
     </>
   ),
+  games: (
+    <>
+      <path d="M3 8h18v10H3z" />
+      <path d="M7 11v4M5 13h4M15 12h.01M18 14h.01" />
+    </>
+  ),
   snake: (
     <>
       <path d="M4 18h7a3 3 0 000-6H9a3 3 0 010-6h9" />

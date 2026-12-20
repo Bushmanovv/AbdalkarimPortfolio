@@ -29,6 +29,7 @@ export type AppId =
   | "homelab"
   | "contact"
   | "editor"
+  | "games"
   | "snake"
   | "mines";
 
@@ -216,6 +217,16 @@ export const apps: Record<AppId, AppDefinition> = {
     status: "ready",
     keywords: ["editor", "text", "notepad", "vim", "nano", "edit", "file"],
   },
+  games: {
+    id: "games",
+    title: "Games",
+    accent: "green",
+    size: { w: 480, h: 300 },
+    singleton: true,
+    summary: "Snake and Mines, two small games",
+    status: "ready",
+    keywords: ["games", "game", "play", "arcade", "fun", "snake", "mines"],
+  },
   snake: {
     id: "snake",
     title: "Snake",
@@ -238,22 +249,21 @@ export const apps: Record<AppId, AppDefinition> = {
   },
 };
 
-/** Desktop shortcuts, in display order. */
-export const desktopShortcuts: AppId[] = [
-  "home",
-  "about",
-  "projects",
-  "experience",
-  "education",
-  "skills",
-  "resume",
-  "terminal",
-  "workshop",
-  "homelab",
-  "contact",
-  "snake",
-  "mines",
+/**
+ * Desktop shortcuts as two fixed columns, so the arrangement never depends
+ * on the screen height: professional on the left, interactive on the right.
+ * Phones show the same order as a grid, column by column.
+ */
+export const desktopColumns: readonly (readonly AppId[])[] = [
+  ["home", "about", "projects", "experience", "education", "skills"],
+  ["terminal", "workshop", "homelab", "games", "contact", "resume"],
 ];
+
+/** Desktop shortcuts, in display (and keyboard) order. */
+export const desktopShortcuts: AppId[] = desktopColumns.flat();
+
+/** The games the Games app launches; each stays its own app and window. */
+export const gameApps: readonly AppId[] = ["snake", "mines"];
 
 /** Taskbar quick-launch pins. */
 export const pinnedApps: AppId[] = ["home", "terminal", "projects", "resume"];

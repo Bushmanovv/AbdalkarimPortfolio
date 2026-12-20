@@ -21,6 +21,8 @@ const loaders = {
   editor: () => import("./apps/EditorApp"),
   sections: () => import("./apps/SectionApps"),
   workshop: () => import("./apps/WorkshopApp"),
+  games: () => import("./apps/GamesApp"),
+  projects: () => import("./apps/projects/ProjectsApp"),
   snake: () => import("./apps/SnakeApp"),
   mines: () => import("./apps/MinesApp"),
   pending: () => import("./apps/PendingApp").then((m) => ({ default: m.PendingApp })),
@@ -32,16 +34,17 @@ const FilesApp = lazy(loaders.home);
 const EditorApp = lazy(loaders.editor);
 const PendingApp = lazy(loaders.pending);
 const WorkshopApp = lazy(loaders.workshop);
+const GamesApp = lazy(loaders.games);
 const SnakeApp = lazy(loaders.snake);
 const MinesApp = lazy(loaders.mines);
-const section = (name: "AboutApp" | "ContactApp" | "EducationApp" | "ExperienceApp" | "SkillsApp" | "ProjectsApp") =>
+const ProjectsApp = lazy(loaders.projects);
+const section = (name: "AboutApp" | "ContactApp" | "EducationApp" | "ExperienceApp" | "SkillsApp") =>
   lazy(() => loaders.sections().then((m) => ({ default: m[name] })));
 const AboutApp = section("AboutApp");
 const ContactApp = section("ContactApp");
 const EducationApp = section("EducationApp");
 const ExperienceApp = section("ExperienceApp");
 const SkillsApp = section("SkillsApp");
-const ProjectsApp = section("ProjectsApp");
 
 function body(app: AppId) {
   switch (app) {
@@ -67,6 +70,8 @@ function body(app: AppId) {
       return <ProjectsApp />;
     case "workshop":
       return <WorkshopApp />;
+    case "games":
+      return <GamesApp />;
     case "snake":
       return <SnakeApp />;
     case "mines":

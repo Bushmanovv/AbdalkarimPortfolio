@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import { apps, desktopShortcuts, type AppId } from "@/os/apps";
+import { apps, desktopColumns, desktopShortcuts, type AppId } from "@/os/apps";
 import { asset } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -25,8 +25,14 @@ import { OsIcon } from "./icons";
  * Interaction follows desktop conventions, adapted per input:
  *  - mouse:    click selects, double-click opens
  *  - touch:    tap opens (no precise double-tap required)
- *  - keyboard: one tab stop for the whole set (roving tabindex), arrows move,
- *              Enter opens, Shift+F10 / Menu key opens the context menu
+ *  - keyboard: one tab stop for the whole set (roving tabindex), arrows move
+ *              through the grid as drawn, Enter opens, Shift+F10 / Menu key
+ *              opens the context menu
+ *
+ * Layout is fixed, never reflowed by the screen height: two columns of six
+ * on desktop (`desktopColumns`), a four-wide grid in the same order on
+ * phones. A desktop too short for six rows scrolls the column instead of
+ * moving icons into a third column.
  *
  * `data-chrome="sidebar"` keeps this column the boot cinematic's landing
  * target where the classic sidebar used to be.
@@ -84,14 +90,14 @@ export function DesktopIcons() {
   const onKeyDown = (e: ReactKeyboardEvent, index: number) => {
     const id = desktopShortcuts[index];
     const last = desktopShortcuts.length - 1;
-    const move: Record<string, number> = {
-      ArrowDown: index + 1,
-      ArrowRight: index + 1,
-      ArrowUp: index - 1,
-      ArrowLeft: index - 1,
-      Home: 0,
-      End: last,
-    };
+    // Desktop: columns of `rows`, so ↓↑ step within a column and →← jump a
+    // column. Phone grid (four across, same order): →← step, ↓↑ jump a row.
+    const phone = !window.matchMedia("(min-width: 640px)").matches;
+    const rows = desktopColumns[0].length;
+    const [along, across] = phone ? [1, 4] : [rows, 1];
+    const move: Record<string, number> = phone
+      ? { ArrowRight: index + along, ArrowLeft: index - along, ArrowDown: index + across, ArrowUp: index - across, Home: 0, End: last }
+      : { ArrowDown: index + across, ArrowUp: index - across, ArrowRight: index + along, ArrowLeft: index - along, Home: 0, End: last };
     if (e.key in move) {
       e.preventDefault();
       focusIcon(desktopShortcuts[Math.max(0, Math.min(last, move[e.key]))]);
@@ -110,14 +116,19 @@ export function DesktopIcons() {
   };
 
   return (
-    <nav
+    <>
+      {/* The soft shade behind the icon area (globals.css: .os-icon-shade).
+          A sibling, not part of the nav, so the nav's scrolling never clips it. */}
+      <div aria-hidden className="os-icon-shade" />
+      <nav
       aria-label="Desktop"
       data-chrome="sidebar"
       data-desktop-icons=""
       className={cn(
         "absolute left-0 top-8 bottom-11 z-[1] grid content-start gap-1 p-3",
-        // Phone: a home-screen grid. Desktop: icons fill columns top-down.
-        "w-full grid-cols-4 sm:w-auto sm:grid-flow-col sm:grid-cols-none sm:grid-rows-[repeat(auto-fill,90px)]",
+        // Phone: a four-wide home-screen grid. Desktop: two fixed columns of
+        // six, filled top-down; a short screen scrolls instead of reflowing.
+        "w-full grid-cols-4 sm:w-auto sm:grid-flow-col sm:grid-cols-[repeat(2,88px)] sm:grid-rows-[repeat(6,86px)] sm:overflow-y-auto sm:overscroll-contain",
       )}
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) setSelected(null);
@@ -200,5 +211,6 @@ export function DesktopIcons() {
         );
       })}
     </nav>
+    </>
   );
 }
