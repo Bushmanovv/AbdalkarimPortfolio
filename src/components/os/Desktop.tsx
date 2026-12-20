@@ -146,7 +146,7 @@ function DesktopInner() {
         backgroundMenu(e.clientX, e.clientY);
       }}
     >
-      <Wallpaper covered={covered} />
+      <Wallpaper covered={covered} workspace={desktop.state.workspace} />
       <DesktopIcons />
 
       {/* Own stacking context: window z-indices grow without bound and must

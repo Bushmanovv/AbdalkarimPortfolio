@@ -7,36 +7,57 @@ import type { WallpaperEngineProps } from "./Wallpaper";
 /**
  * ASCII SCENE — the KARIM.OS wallpaper.
  *
- * Plays "aurora fjord", a hand-made animated piece from ascii.rest
- * (https://github.com/bas3line/ascii, MIT, © 2026 bas3line): aurora curtains
- * rippling over a still fjord, with a cabin lit on the shore. The library draws
- * the piece's 200×100 character grid onto a canvas from a glyph atlas, and on
- * each frame redraws only the cells that changed. It stops while the tab is
- * hidden or off screen, and shows a still for readers who prefer reduced
- * motion. Everything runs locally: the piece is a module in the bundle, and
- * nothing is fetched from ascii.rest. Licence: public/THIRD_PARTY_NOTICES.txt.
+ * Each of the four workspaces has its own hand-made animated scene from
+ * ascii.rest (https://github.com/bas3line/ascii, MIT, © 2026 bas3line). The
+ * library draws a scene's 200×100 character grid onto a canvas from a glyph
+ * atlas, and on each frame redraws only the cells that changed. It stops while
+ * the tab is hidden or off screen, and shows a still for readers who prefer
+ * reduced motion. Everything runs locally: the scenes are modules in the
+ * bundle, and nothing is fetched from ascii.rest. Licence:
+ * public/THIRD_PARTY_NOTICES.txt.
  *
  * What this component adds:
- *  - fit: the scene covers the screen like a photo (2:1, cropped at the sides
- *    on most screens, centred a little right of the middle so the cabin stays
- *    in view);
- *  - pixel cap: the canvas's layout size is capped so it never exceeds
- *    ~4,000 device pixels across, and CSS scales it up to cover (otherwise a
- *    phone in portrait would allocate a 5,000-pixel canvas);
- *  - code split: the library and the piece (~35 KB) load after the first
- *    paint, so the desktop's first-load bundle doesn't grow; the scene fades
- *    in;
+ *  - one scene a workspace, faded in when the workspace changes; each scene
+ *    loads (~5 KB gzip) only when its workspace is first shown;
+ *  - calm: scenes play at SPEED of their own pace, at a lower frame rate;
+ *  - fit: on a wide screen the whole scene shows, a little smaller than the
+ *    screen, its edges fading into its own night sky (smaller characters than
+ *    a full-bleed crop). On a portrait phone it fills a band across the
+ *    lower screen, centred on the scene's subject;
+ *  - pixel cap: the canvas never exceeds ~4,000 device pixels across; CSS
+ *    scales it up when needed;
  *  - rest: one still frame while the boot cinematic plays or a window covers
- *    the whole desktop (`covered`), animation otherwise.
+ *    the whole desktop (`covered`).
  */
 
-/** Where the focus sits across the scene, 0–1. On a wide screen, a little
- *  right of the middle keeps the peaks and the cabin; a portrait phone sees a
- *  quarter of the width, centred on the cabin under the aurora. */
-const FOCUS_X = 0.58;
-const FOCUS_X_PORTRAIT = 0.74;
+type PieceModule = typeof import("ascii.rest/pieces/aurora-fjord");
+
+interface Scene {
+  load: () => Promise<PieceModule>;
+  /** Where the subject sits across the scene, 0–1, for the portrait crop. */
+  focus: number;
+}
+
+/** Workspace 1–4, in order. */
+const SCENES: Scene[] = [
+  { load: () => import("ascii.rest/pieces/aurora-fjord"), focus: 0.74 },
+  { load: () => import("ascii.rest/pieces/alpine-dawn"), focus: 0.7 },
+  { load: () => import("ascii.rest/pieces/night-coast"), focus: 0.3 },
+  { load: () => import("ascii.rest/pieces/desert-night"), focus: 0.68 },
+];
+
+/** Play speed against the scene's own pace. */
+const SPEED = 0.55;
+/** Frames a second, at most. */
+const FPS = 12;
+/** On a wide screen: the scene's size against the largest that fits. */
+const SIZE = 0.9;
 /** Device pixels across, at most, for the canvas. */
 const MAX_DEVICE_PX = 4096;
+/** On a portrait phone: the scene's height against the screen's. */
+const PORTRAIT_H = 0.6;
+/** Bottom bar height, px: a wide-screen scene sits above it. */
+const TASKBAR = 44;
 
 function isBooting(): boolean {
   const root = document.documentElement;
@@ -45,28 +66,49 @@ function isBooting(): boolean {
   return !!phase && phase !== "complete";
 }
 
-type Lib = {
-  mount: typeof import("ascii.rest").mount;
-  piece: typeof import("ascii.rest/pieces/aurora-fjord");
-};
+type Mount = typeof import("ascii.rest").mount;
+interface Loaded {
+  index: number;
+  mount: Mount;
+  piece: PieceModule;
+}
 
-export function AsciiScene({ covered = false }: WallpaperEngineProps) {
+/** The piece, played at SPEED. */
+function slowed(piece: PieceModule): PieceModule {
+  type Frame = ReturnType<PieceModule["default"]>;
+  const make = piece.default as (options?: unknown) => Frame;
+  const play = (options?: unknown): Frame => {
+    const frame = make(options);
+    return ((t, env) => frame(t * SPEED, env)) as Frame;
+  };
+  return { ...piece, default: play as PieceModule["default"] };
+}
+
+const EDGE_FADE =
+  "linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 90%, transparent)";
+
+const PORTRAIT_FADE = "linear-gradient(to bottom, transparent, #000 18%, #000 88%, transparent)";
+
+export function AsciiScene({ covered = false, workspace = 0 }: WallpaperEngineProps) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const [lib, setLib] = useState<Lib | null>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [booting, setBooting] = useState(true);
   const [shown, setShown] = useState(false);
+  const index = Math.min(Math.max(workspace, 0), SCENES.length - 1);
 
-  // Load the library and the piece after the first paint.
+  // Load the library and this workspace's scene, after the first paint.
   useEffect(() => {
     let live = true;
-    Promise.all([import("ascii.rest"), import("ascii.rest/pieces/aurora-fjord")]).then(
-      ([{ mount }, piece]) => live && setLib({ mount, piece }),
+    Promise.all([import("ascii.rest"), SCENES[index].load()]).then(
+      ([{ mount }, piece]) => {
+        if (live) setLoaded({ index, mount, piece: slowed(piece) });
+      },
       () => {}, // stays on the plain background
     );
     return () => {
       live = false;
     };
-  }, []);
+  }, [index]);
 
   // Follow the boot cinematic.
   useEffect(() => {
@@ -77,44 +119,65 @@ export function AsciiScene({ covered = false }: WallpaperEngineProps) {
     return () => mo.disconnect();
   }, []);
 
-  // Run the piece: animated normally, one still frame while at rest. The
+  // Run the scene: animated normally, one still frame while at rest. The
   // canvas is fitted now and on every resize of the desktop.
   const resting = covered || booting;
   useEffect(() => {
     const box = boxRef.current;
-    if (!box || !lib) return;
-    const { cols, rows, cell = 2 } = lib.piece.meta;
+    if (!box || !loaded) return;
+    const { mount, piece, index: at } = loaded;
+    const { cols, rows, cell = 2, ground = "#05080f" } = piece.meta;
     const ratio = cols / (rows * cell);
+    const frame = document.createElement("div");
+    frame.style.position = "absolute";
+    frame.style.overflow = "hidden";
     const canvas = document.createElement("canvas");
     Object.assign(canvas.style, { position: "absolute", left: "0", top: "0", transformOrigin: "0 0" });
+    frame.append(canvas);
+
     const fit = () => {
       const bw = box.clientWidth;
       const bh = box.clientHeight;
-      const coverW = Math.max(bw, bh * ratio);
-      const layoutW = Math.min(coverW, MAX_DEVICE_PX / (window.devicePixelRatio || 1));
-      const focus = bh > bw ? FOCUS_X_PORTRAIT : FOCUS_X;
-      const left = Math.min(0, Math.max(bw - coverW, bw / 2 - coverW * focus));
-      const top = (bh - coverW / ratio) / 2;
+      let sw: number, left: number, top: number;
+      if (bh > bw) {
+        // Portrait: a band across the lower screen, PORTRAIT_H of its height,
+        // centred on the subject and fading into the sky above and below.
+        sw = Math.max(bw, bh * PORTRAIT_H * ratio);
+        left = Math.min(0, Math.max(bw - sw, bw / 2 - sw * SCENES[at].focus));
+        top = (bh - sw / ratio) * 0.7;
+        frame.style.maskImage = PORTRAIT_FADE;
+      } else {
+        // Wide: the whole scene, a little smaller, centred above the taskbar.
+        sw = Math.min(bw, (bh - TASKBAR) * ratio) * SIZE;
+        left = (bw - sw) / 2;
+        top = Math.max(0, (bh - TASKBAR - sw / ratio) / 2);
+        frame.style.maskImage = EDGE_FADE;
+      }
+      const sh = sw / ratio;
+      Object.assign(frame.style, { left: `${left}px`, top: `${top}px`, width: `${sw}px`, height: `${sh}px` });
+      const layoutW = Math.min(sw, MAX_DEVICE_PX / (window.devicePixelRatio || 1));
       canvas.style.width = `${layoutW}px`;
-      canvas.style.transform = `translate(${left}px, ${top}px) scale(${coverW / layoutW})`;
+      canvas.style.transform = `scale(${sw / layoutW})`;
     };
-    box.replaceChildren(canvas);
+
+    box.style.background = ground;
+    box.replaceChildren(frame);
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(box);
-    const stop = lib.mount(canvas, lib.piece, resting ? { fps: 0 } : {});
+    const stop = mount(canvas, piece, resting ? { fps: 0 } : { fps: FPS });
     setShown(true);
     return () => {
       ro.disconnect();
       stop();
     };
-  }, [lib, resting]);
+  }, [loaded, resting]);
 
   return (
     <div
       ref={boxRef}
-      className="absolute inset-0 overflow-hidden transition-opacity duration-700"
-      style={{ background: "#05080f", opacity: shown ? 1 : 0 }}
+      className="absolute inset-0 overflow-hidden transition-opacity duration-500"
+      style={{ background: "#05080f", opacity: shown && loaded?.index === index ? 1 : 0 }}
     />
   );
 }

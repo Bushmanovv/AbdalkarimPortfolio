@@ -17,8 +17,8 @@ import { AsciiScene } from "./AsciiScene";
  * manager or bars depends on which one runs. The legibility scrims and the
  * edition label are shell furniture and stay regardless of the engine.
  *
- * Current engine: ASCII Scene (`./AsciiScene`), which plays the "aurora
- * fjord" piece from the open-source ascii.rest library (MIT). The previous
+ * Current engine: ASCII Scene (`./AsciiScene`), one animated scene per
+ * workspace from the open-source ascii.rest library (MIT). The previous
  * engine, Digital Horizon (`./DigitalHorizon`, model in `os/horizon.ts`),
  * stays in the tree and can be put back here.
  */
@@ -26,15 +26,18 @@ import { AsciiScene } from "./AsciiScene";
 export interface WallpaperEngineProps {
   /** A maximised window hides the whole wallpaper: the engine should rest. */
   covered: boolean;
+  /** The active workspace, 0-based: an engine may show something different
+   *  on each. */
+  workspace?: number;
 }
 
 const ENGINE: ComponentType<WallpaperEngineProps> = AsciiScene;
 
-export function Wallpaper({ covered }: WallpaperEngineProps) {
+export function Wallpaper({ covered, workspace }: WallpaperEngineProps) {
   const Engine = ENGINE;
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-      <Engine covered={covered} />
+      <Engine covered={covered} workspace={workspace} />
       {/* Calms the landscape behind the icon column, so labels stay legible
           without dimming the rest of the view. */}
       <div className="absolute inset-y-0 left-0 w-56 bg-linear-to-r from-bg/85 via-bg/55 to-transparent sm:w-64" />
