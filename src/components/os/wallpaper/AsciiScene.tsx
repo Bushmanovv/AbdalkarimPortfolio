@@ -17,7 +17,7 @@ import type { WallpaperEngineProps } from "./Wallpaper";
  *
  * Drawing: drawn as-is, the scene's grid only fills a screen with ~9 px
  * cells. Instead the scene is re-rendered as classic ASCII art on a finer
- * character grid (CELL_W × CELL_H px) that covers the whole screen:
+ * character grid (CELL, 4×7 px on sharp screens) that covers the whole screen:
  *  1. each frame becomes a 200×100 colour image (a cell's colour weighted by
  *     how much its dot inks), lightly blurred so the scene's own dithering
  *     doesn't turn into noise;
@@ -56,9 +56,9 @@ const SCENES: Scene[] = [
 const SPEED = 0.55;
 /** Frames a second, at most. */
 const FPS = 12;
-/** Character cell, CSS px. */
-const CELL_W = 6;
-const CELL_H = 10;
+/** Character cell, CSS px: small on sharp (2×) screens, a little larger on
+ *  1× screens, where 4-pixel glyphs would smear into hatching. */
+const CELL = { sharp: [4, 7], plain: [5, 9] } as const;
 /** Characters from dark to bright. */
 const RAMP = " .:;!+*o%#@";
 /** Brightness below which a cell stays empty, and the scale from brightness
@@ -188,8 +188,9 @@ export function AsciiScene({ covered = false, workspace = 0 }: WallpaperEnginePr
       const w = host.clientWidth;
       const h = host.clientHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PX / Math.max(w, 1));
-      cw = Math.max(2, Math.round(CELL_W * dpr));
-      chh = Math.max(3, Math.round(CELL_H * dpr));
+      const [cellW, cellH] = dpr >= 1.5 ? CELL.sharp : CELL.plain;
+      cw = Math.max(2, Math.round(cellW * dpr));
+      chh = Math.max(3, Math.round(cellH * dpr));
       gw = Math.ceil((w * dpr) / cw);
       gh = Math.ceil((h * dpr) / chh);
       canvas.width = mask.width = gw * cw;
@@ -226,11 +227,17 @@ export function AsciiScene({ covered = false, workspace = 0 }: WallpaperEnginePr
     const draw = () => {
       const px = tintData.data;
       for (let y = 0; y < gh; y++) {
-        const sy = Math.min(rows - 1, Math.floor(sy0 + (y + 0.5) * sys));
+        // Bilinear: with several characters to each scene cell, edges and
+        // gradients come out smooth instead of in scene-cell steps.
+        const fy = Math.min(rows - 1.001, Math.max(0, sy0 + (y + 0.5) * sys - 0.5));
+        const y0 = Math.floor(fy), wy = fy - y0;
         for (let x = 0; x < gw; x++) {
-          const sx = Math.min(cols - 1, Math.floor(sx0 + (x + 0.5) * sxs));
-          const s = (sy * cols + sx) * 3;
-          const r = img[s], g = img[s + 1], b = img[s + 2];
+          const fx = Math.min(cols - 1.001, Math.max(0, sx0 + (x + 0.5) * sxs - 0.5));
+          const x0 = Math.floor(fx), wx = fx - x0;
+          const a = (y0 * cols + x0) * 3, bq = a + 3, c2 = a + cols * 3, d = c2 + 3;
+          const mix = (k: number) =>
+            (img[a + k] * (1 - wx) + img[bq + k] * wx) * (1 - wy) + (img[c2 + k] * (1 - wx) + img[d + k] * wx) * wy;
+          const r = mix(0), g = mix(1), b = mix(2);
           const lum = (0.2126 * (r - bg[0]) + 0.7152 * (g - bg[1]) + 0.0722 * (b - bg[2])) / 255;
           const ci = lum < DARK ? 0 : Math.min(RAMP.length - 1, Math.round(Math.min(1, lum * CONTRAST) * (RAMP.length - 1)));
           const i = y * gw + x;
