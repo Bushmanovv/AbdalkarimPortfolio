@@ -8,6 +8,7 @@ import { motd as neurograspMotd } from "@/lib/neurograsp/console";
 import { cn } from "@/lib/utils";
 import { browserKV, historyToStore, load, save, validateShell } from "@/os/persistence";
 import { fsPersistStatus, getVFS } from "@/os/portfolio-fs";
+import { takeTerminalCommand } from "@/os/demo-bus";
 import { appForPath } from "@/os/routes";
 import { HOME, complete, displayPath, execute, type Line, type Tone } from "@/os/shell";
 
@@ -202,6 +203,23 @@ export default function TerminalApp() {
     }
     if (r.close) desktop.close(win.id);
   };
+  // A demonstration launched from Projects (os/demo-bus) types its command
+  // once into this new window. Deferred a tick so the window has painted.
+  const demoCommand = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    // Taken once, kept in a ref: development mode runs this effect twice.
+    if (demoCommand.current === undefined) demoCommand.current = takeTerminalCommand();
+    const command = demoCommand.current;
+    if (!command) return;
+    const t = setTimeout(() => {
+      demoCommand.current = null;
+      run(command);
+    }, 60);
+    return () => clearTimeout(t);
+    // Mount only: the command belongs to the window that was opened for it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.ctrlKey && e.key.toLowerCase() === "l") {

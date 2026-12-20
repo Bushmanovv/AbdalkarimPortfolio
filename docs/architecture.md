@@ -89,8 +89,31 @@ new ones.
     empty filter is not shown.
   - The open project is the window's launch argument, so `/projects/<slug>`,
     the terminal and saved desktops all lead to it.
-  - Covers use a project's own image when one exists. Otherwise they draw the
-    project's system path from `architecture.nodes`.
+  - Covers (`ProjectCover.tsx`) use the project's `cover` image when one exists.
+    Otherwise they show a placeholder: the `PROJECT_NN` identifier, a line icon
+    for the project's area and its path.
+  - A case study (`CaseStudy.tsx`) is built from the model in
+    `src/os/project-model.ts`. A section appears only when the project has data
+    for it, and the sticky section bar is generated from the same list.
+  - Diagrams (`ArchitectureDiagram.tsx`) are plain SVG drawn from
+    `diagram.nodes` / `edges` / `groups`, or from the linear
+    `architecture.nodes`. They switch to a vertical layout in narrow windows.
+  - Media opens in `MediaViewer.tsx`, a modal that owns the keyboard while it
+    is open. Its state is in `src/os/media-viewer.ts`.
+  - Demonstrations (`Demos.tsx`): a terminal demo types its command into a new
+    Terminal window through `src/os/demo-bus.ts`. Simulations are labelled.
+  - Review mode (`review.ts`) is on in `next dev` or with `?review`. It shows
+    placeholders and a per-project content audit; visitors never see it.
+
+### Adding a project
+
+1. Add an entry to `src/data/projects.ts`. Only `slug`, `title`, `category`,
+   `categoryLabel`, `description`, `technologies` and `featured` are required.
+2. Put any images or videos in `public/projects/<slug>/` and reference them with
+   `cover: { src, alt }` and `media: [{ kind, src, alt, caption, poster }]`.
+3. Optionally add `diagram`, `specs`, `demos` and `resources`. Leave out
+   anything you cannot source; the case study hides empty sections.
+4. Open the project with `?review` to see what is still missing.
 - **Games:** `apps/GamesApp.tsx` launches `SnakeApp` and `MinesApp`. The game
   logic is in `src/os/games.ts`.
 

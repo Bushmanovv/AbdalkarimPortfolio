@@ -1,76 +1,90 @@
+"use client";
+
+import { useState } from "react";
+
+import { projects } from "@/data/projects";
 import { asset } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { coverOf, projectCode } from "@/os/project-model";
 import type { Project } from "@/types";
 
+import { ProjectIcon } from "./ProjectIcon";
+
 /**
- * A project's 16:10 preview.
+ * A project's 16:10 cover.
  *
- *  1. The project's own image (`heroImage`, or the first `gallery` item),
- *     once one exists in the data.
- *  2. Otherwise a typographic cover drawn from the project's real system
- *     path (`architecture.nodes`): the signal chain written out, nothing
- *     invented and no stock imagery.
- *  3. Otherwise its name alone, quietly.
+ *  - With `cover` (or legacy `heroImage`) in the data: the image, cropped to
+ *    16:10 (`cover.position` moves the crop), loaded lazily.
+ *  - Without one, or if the file fails to load: an intentional placeholder —
+ *    the project's identifier, the line icon of its area and its path.
  *
- * Swap in photographs by adding `heroImage` to the entry in data/projects.ts.
+ * Adding a photo later is a data change only:
+ *   cover: { src: "/projects/<slug>/cover.jpg", alt: "…" }
  */
-
-export function coverImage(project: Project): { src: string; alt: string } | null {
-  if (project.heroImage) return { src: project.heroImage, alt: `${project.title}` };
-  const first = project.gallery?.[0];
-  return first ? { src: first.src, alt: first.alt } : null;
-}
-
-const tint: Record<string, string> = {
-  ai: "from-term-purple/[0.10]",
-  "computer-vision": "from-term-purple/[0.10]",
-  software: "from-term-cyan/[0.09]",
-  "digital-design": "from-term-yellow/[0.08]",
-  verification: "from-term-yellow/[0.08]",
-  embedded: "from-term-green/[0.09]",
-};
-
-export function ProjectCover({ project, className, large = false }: { project: Project; className?: string; large?: boolean }) {
-  const image = coverImage(project);
-  const nodes = project.architecture?.nodes ?? [];
-  const shown = nodes.slice(0, large ? 8 : 5);
+export function ProjectCover({
+  project,
+  className,
+  size = "card",
+  eager = false,
+}: {
+  project: Project;
+  className?: string;
+  size?: "card" | "hero";
+  /** Load immediately (the hero); cards load lazily. */
+  eager?: boolean;
+}) {
+  const cover = coverOf(project);
+  const [failed, setFailed] = useState<string | null>(null);
+  const showImage = cover && failed !== cover.src;
 
   return (
     <div
-      className={cn(
-        "relative aspect-[16/10] overflow-hidden bg-bg-secondary",
-        "bg-gradient-to-br to-transparent",
-        tint[project.category[0] ?? ""] ?? "from-fg/[0.04]",
-        className,
-      )}
+      data-cover={showImage ? "image" : "placeholder"}
+      className={cn("relative aspect-[16/10] overflow-hidden border border-line/50 bg-bg-secondary", className)}
     >
-      {image ? (
+      {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element -- static export: no image optimiser
-        <img src={asset(image.src)} alt={image.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-      ) : shown.length ? (
-        <ol aria-hidden className={cn("absolute inset-0 flex flex-col justify-center gap-0 px-[8%]", large ? "py-8" : "py-4")}>
-          {shown.map((node, i) => (
-            <li key={node.label} className="flex items-center gap-3">
-              <span className="relative flex w-2 shrink-0 justify-center self-stretch">
-                {/* the path: a hairline through every stage */}
-                <span className={cn("absolute w-px bg-term-green/25", i === 0 ? "top-1/2" : "top-0", i === shown.length - 1 ? "bottom-1/2" : "bottom-0")} />
-                <span className="relative my-auto h-[5px] w-[5px] bg-term-green/70" />
-              </span>
-              <span className={cn("truncate py-[3px] font-mono text-fg/60", large ? "text-[12px]" : "text-[10.5px]")}>
-                {node.label.toLowerCase()}
-                {large && node.detail ? <span className="text-fg-muted"> — {node.detail}</span> : null}
-              </span>
-            </li>
-          ))}
-          {nodes.length > shown.length ? (
-            <li className={cn("pl-5 font-mono text-fg-muted", large ? "text-[12px]" : "text-[10.5px]")}>+ {nodes.length - shown.length} more</li>
-          ) : null}
-        </ol>
+        <img
+          src={asset(cover.src)}
+          alt={cover.alt}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          onError={() => setFailed(cover.src)}
+          style={{ objectPosition: cover.position }}
+          className="h-full w-full object-cover"
+        />
       ) : (
-        <span aria-hidden className="absolute bottom-4 left-[8%] right-[8%] truncate font-sans text-[1.4rem] font-semibold tracking-[-0.02em] text-fg/15">
-          {project.shortTitle ?? project.title}
-        </span>
+        <CoverPlaceholder project={project} size={size} />
       )}
+    </div>
+  );
+}
+
+function CoverPlaceholder({ project, size }: { project: Project; size: "card" | "hero" }) {
+  const hero = size === "hero";
+  return (
+    <div role="img" aria-label={`${project.shortTitle ?? project.title}: no image yet`} className="absolute inset-0">
+      {/* a faint engineering grid, fading towards the bottom */}
+      <div
+        aria-hidden
+        className="absolute inset-0 opacity-[0.35] [mask-image:linear-gradient(to_bottom,#000,transparent_85%)]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px)",
+          backgroundSize: hero ? "32px 32px" : "24px 24px",
+        }}
+      />
+      <span className={cn("absolute left-[6%] top-[9%] font-mono text-fg-muted", hero ? "text-[12px]" : "text-[10.5px]")}>
+        {projectCode(projects, project.slug)}
+      </span>
+      <ProjectIcon
+        domain={project.category[0]}
+        size={hero ? 52 : 38}
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-term-green/70 transition-[color,transform] duration-300 group-hover:-translate-y-[54%] group-hover:text-term-green motion-reduce:transition-none"
+      />
+      <span className={cn("absolute bottom-[9%] left-[6%] right-[6%] truncate font-mono text-fg-muted/80", hero ? "text-[12px]" : "text-[10.5px]")}>
+        ~/projects/{project.slug}
+      </span>
     </div>
   );
 }

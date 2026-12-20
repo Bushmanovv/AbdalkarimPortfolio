@@ -29,6 +29,112 @@ export type Accent = "green" | "cyan" | "purple" | "yellow" | "neutral";
 export interface Metric {
   value: string;
   label: string;
+  /** Where the figure comes from (report, repository README, supplied…). */
+  source?: string;
+  /**
+   * Set while a figure is unconfirmed. The text is shown only in review mode
+   * (see `os/project-model.ts`) — never invent or "correct" a figure here.
+   */
+  review?: string;
+}
+
+/* ── Project media, diagrams, specs, demonstrations, resources ─────────── */
+
+export type MediaKind = "image" | "screenshot" | "diagram" | "video";
+
+/**
+ * One piece of project media. Files live in `public/projects/<slug>/`; `src`
+ * is a site path such as `/projects/neurograsp/hand.jpg` (base path is added
+ * at render time). Videos are local files only, never autoplayed.
+ */
+export interface MediaItem {
+  kind?: MediaKind;
+  src: string;
+  /** Required: what the image shows, for screen readers and failed loads. */
+  alt: string;
+  caption?: string;
+  /** Video poster image. */
+  poster?: string;
+  /** CSS object-position for the 16:10 crop, e.g. "50% 30%". */
+  position?: string;
+}
+
+export type DiagramNodeKind = "hardware" | "software" | "service" | "stage" | "data" | "user";
+
+export interface DiagramNode {
+  id: string;
+  label: string;
+  /** One short line under the label. */
+  detail?: string;
+  kind?: DiagramNodeKind;
+  /** Id of a `DiagramGroup` this node belongs to. */
+  group?: string;
+  /** Shown in the information panel when the node is selected. */
+  description?: string;
+  /** Optional fixed grid cell [column, row] in the horizontal layout. */
+  at?: [number, number];
+}
+
+export interface DiagramEdge {
+  from: string;
+  to: string;
+  label?: string;
+  /** Set when the connection is inferred, not stated by a source (review mode only). */
+  review?: string;
+}
+
+export interface DiagramGroup {
+  id: string;
+  label: string;
+}
+
+/** A directed system diagram. Only relationships the project data states. */
+export interface ArchitectureDiagram {
+  /** Preferred orientation; narrow windows always fall back to vertical. */
+  layout?: "horizontal" | "vertical";
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
+  groups?: DiagramGroup[];
+  caption?: string;
+}
+
+export interface Spec {
+  label: string;
+  value: string;
+  /** Optional heading the spec is listed under ("Hardware", "Signal"…). */
+  group?: string;
+}
+
+export type DemoKind = "terminal" | "app" | "video" | "visualization" | "external";
+
+/**
+ * A registered project demonstration. `simulated: true` means it does not
+ * talk to real hardware or a real service, and the UI says so.
+ */
+export interface Demo {
+  id: string;
+  label: string;
+  description?: string;
+  kind: DemoKind;
+  simulated: boolean;
+  /** terminal: the command typed into a new Terminal window. */
+  command?: string;
+  /** app / visualization: the desktop app to open, with its argument. */
+  app?: string;
+  arg?: string;
+  /** video: a local file, with an optional poster. */
+  src?: string;
+  poster?: string;
+  /** external: an https URL. */
+  href?: string;
+}
+
+export type ResourceKind = "repository" | "documentation" | "report" | "pdf" | "demo" | "video" | "reference";
+
+export interface Resource {
+  kind: ResourceKind;
+  label: string;
+  href: string;
 }
 
 /** A single stage in a rendered architecture flow diagram. */
@@ -116,6 +222,21 @@ export interface Project {
 
   heroImage?: string;
   gallery?: GalleryItem[];
+
+  /** Cover for the gallery and the case-study hero (wins over `heroImage`). */
+  cover?: MediaItem;
+  /** Gallery media: images, screenshots, diagrams, local videos. */
+  media?: MediaItem[];
+  /** Interactive system diagram (wins over the linear `architecture`). */
+  diagram?: ArchitectureDiagram;
+  /** Technical specifications, as stated by the project's own sources. */
+  specs?: Spec[];
+  /** Registered demonstrations (see `Demo`). */
+  demos?: Demo[];
+  /** Extra resources beyond `github` / `demo` / `report`. */
+  resources?: Resource[];
+  /** Free-form tags (search and future filtering). */
+  tags?: string[];
 
   github?: string;
   demo?: string;

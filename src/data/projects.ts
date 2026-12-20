@@ -54,7 +54,13 @@ export const projects: Project[] = [
       // leave-one-session-out evaluation over 1,246 gated windows. The 91.3%
       // accuracy figure below is the one supplied for this portfolio. Both can
       // hold at once (accuracy vs. macro-F1) — reconcile before publishing.
-      { value: "91.3%", label: "LOSO Accuracy" },
+      {
+        value: "91.3%",
+        label: "LOSO Accuracy",
+        source: "Supplied for this portfolio",
+        review:
+          "the repository README reports 91.8% macro-F1 (leave-one-session-out, 1,246 gated windows). Accuracy and macro-F1 are different measures; confirm which figure and metric to publish.",
+      },
       { value: "19", label: "EEG Channels" },
       { value: "200 Hz", label: "Sampling Rate" },
       { value: "REAL-TIME", label: "Inference" },
@@ -86,6 +92,66 @@ export const projects: Project[] = [
         { label: "PROSTHETIC HAND", detail: "InMoov · 6× MG996R servos", accent: "yellow" },
       ],
     },
+    // Built only from what this entry states (sections below). The one
+    // inferred link — headset to laptop — is flagged for review.
+    diagram: {
+      caption: "Signal path from scalp to servo. Select a component for details.",
+      groups: [{ id: "pi", label: "Raspberry Pi 5" }],
+      nodes: [
+        { id: "headset", label: "EEG headset", detail: "19 ch @ 200 Hz", kind: "hardware", at: [0, 0],
+          description: "Clinical 19-channel EEG headset sampled at 200 Hz. The system classifies deliberate artifacts — eye blinks and jaw muscle activity — rather than motor imagery." },
+        { id: "laptop", label: "Laptop", detail: "EDF snippets", kind: "software", at: [1, 0],
+          description: "Streams 5-second EDF snippets to the Raspberry Pi over TCP." },
+        { id: "pre", label: "Preprocessing", detail: "notch · band-pass · CAR", kind: "stage", group: "pi", at: [2, 0],
+          description: "Fixed and deterministic, so training and live inference see identical inputs: 50 Hz notch, 1–45 Hz band-pass, common-average reference, 2-second windows at 50% overlap, per-recording z-score." },
+        { id: "features", label: "Feature extraction", detail: "93 features · gating", kind: "stage", group: "pi", at: [3, 0],
+          description: "93 engineered features separate blink events from jaw muscle activity. Activity gating on peak-to-peak amplitude lifted F1 by 3.1 points on its own." },
+        { id: "classify", label: "Classification", detail: "DTW-kNN · Riemannian", kind: "stage", group: "pi", at: [4, 0],
+          description: "Hierarchical: DTW k-NN over raw blink waveforms (single vs. double blink), Riemannian covariance geometry in tangent space for the three jaw classes. Runs on the Raspberry Pi 5." },
+        { id: "esp32", label: "ESP32-WROOM", detail: "servo controller · AP", kind: "hardware", at: [4, 1],
+          description: "C++ firmware under PlatformIO. Drives the servos, hosts a WiFi access point and serves an offline dashboard from its LittleFS partition. Gesture mappings live in mappings.json." },
+        { id: "hand", label: "Prosthetic hand", detail: "InMoov · 6× MG996R", kind: "hardware", at: [3, 1],
+          description: "InMoov hand geometry, 24 print-ready parts, self-printed and assembled. Six MG996R servos: five digits plus wrist rotation." },
+        { id: "phone", label: "Phone", detail: "edits mappings", kind: "user", at: [5, 1],
+          description: "Gesture-to-action mappings are editable from a phone over the ESP32's own WiFi access point — no reflashing." },
+      ],
+      edges: [
+        { from: "headset", to: "laptop", label: "EEG · EDF",
+          review: "the entry says the laptop streams EDF snippets but not how the headset's recording reaches the laptop." },
+        { from: "laptop", to: "pre", label: "TCP · 5-s EDF" },
+        { from: "pre", to: "features" },
+        { from: "features", to: "classify" },
+        { from: "classify", to: "esp32", label: "UART · 115200" },
+        { from: "esp32", to: "hand", label: "6 servos" },
+        { from: "phone", to: "esp32", label: "WiFi AP" },
+      ],
+    },
+    specs: [
+      { group: "Signal", label: "EEG channels", value: "19" },
+      { group: "Signal", label: "Sampling rate", value: "200 Hz" },
+      { group: "Signal", label: "Filtering", value: "50 Hz notch · 1–45 Hz band-pass · CAR" },
+      { group: "Signal", label: "Windows", value: "2 s, 50% overlap; reject above 500 µV" },
+      { group: "Model", label: "Gestures", value: "5 (single blink, double blink, jaw clench, left / right grind)" },
+      { group: "Model", label: "Command gate", value: "3 consecutive predictions above 0.60" },
+      { group: "Model", label: "Evaluation", value: "Leave-one-session-out, 1,246 gated windows" },
+      { group: "Hardware", label: "Inference host", value: "Raspberry Pi 5, Embedded Linux, systemd service" },
+      { group: "Hardware", label: "Controller", value: "ESP32-WROOM, C++ / PlatformIO" },
+      { group: "Hardware", label: "Pi → ESP32 link", value: "UART, 115200 baud" },
+      { group: "Hardware", label: "Actuation", value: "6× MG996R servos (5 digits + wrist)" },
+      { group: "Timing", label: "Classification latency", value: "≈ 0.75 s" },
+      { group: "Timing", label: "Stimulus to movement", value: "≈ 5.6 s" },
+    ],
+    demos: [
+      {
+        id: "neurograsp-console",
+        label: "Device console",
+        kind: "terminal",
+        command: "ssh neurograsp",
+        simulated: true,
+        description:
+          "A browser simulation of the device console: run a gesture through the pipeline, list the gestures, the preprocessing chain and the channel montage. Simulated signals — it does not connect to the real Raspberry Pi or hand.",
+      },
+    ],
     sections: [
       {
         title: "SIGNAL PIPELINE",
