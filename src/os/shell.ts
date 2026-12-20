@@ -19,7 +19,7 @@
  * a list of pipelines joined by `;`, `&&` and `||`, each pipeline a list of
  * commands joined by `|`, each command an argument vector with an optional
  * `>` / `>>` redirection. Only names in BUILTINS (or the frozen legacy
- * registry) can run. See docs/karim-os/04-batch-b1.md for the syntax.
+ * registry) can run. See docs/architecture.md ("Terminal") for the syntax.
  */
 import type { AppId } from "./apps";
 import { LOGO_BLOCK } from "./logo.ts";

@@ -6,8 +6,8 @@
 # public/workshop/ is git-ignored on purpose. Some of the room's source
 # assets carry licences that do not allow public redistribution (see the
 # workshop's docs/ATTRIBUTIONS.md and licence decisions L1–L6). The room must
-# not be deployed until those are settled; docs/karim-os/04-batch-d.md has
-# the details. The app shows an "assets not installed" state when this folder
+# not be deployed until those are settled; docs/architecture.md
+# ("3D Workshop") has the details. The app shows an "assets not installed" state when this folder
 # is missing.
 set -euo pipefail
 

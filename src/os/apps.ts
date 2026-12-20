@@ -80,7 +80,7 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "welcome",
     title: "Welcome",
     accent: "green",
-    // The compact, two-column introduction (docs/karim-os/06-welcome.md).
+    // The compact, two-column introduction (docs/architecture.md, "Design patterns").
     size: { w: 760, h: 460 },
     layout: 2,
     singleton: true,

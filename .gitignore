@@ -14,3 +14,6 @@ review
 
 # 3D workshop web build: local only, licence-restricted (scripts/workshop/sync-assets.sh)
 public/workshop/
+
+# Private working notes (audits, batch briefs): kept local, never published
+notes/
