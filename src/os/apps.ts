@@ -49,6 +49,10 @@ export interface AppDefinition {
   accent: AppAccent;
   /** Preferred window size; shrunk to fit small screens. */
   size: { w: number; h: number };
+  /** Layout revision. Raise it when the default size changes so much that
+   *  a size saved from an earlier visit would show the new layout badly:
+   *  saved windows of an older revision reopen at the new default size. */
+  layout?: number;
   /** Focus the open window instead of starting a second instance. */
   singleton: boolean;
   /** Standalone page with the same content — crawlable, shareable, and the
@@ -63,12 +67,21 @@ export interface AppDefinition {
   keywords: string[];
 }
 
+/** Current layout revision of every app that declares one. */
+export function appLayouts(): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const def of Object.values(apps)) if (def.layout) out[def.id] = def.layout;
+  return out;
+}
+
 export const apps: Record<AppId, AppDefinition> = {
   welcome: {
     id: "welcome",
     title: "Welcome",
     accent: "green",
-    size: { w: 860, h: 560 },
+    // The compact, two-column introduction (docs/karim-os/06-welcome.md).
+    size: { w: 760, h: 460 },
+    layout: 2,
     singleton: true,
     href: "/",
     summary: "Introduction and quick links",

@@ -55,6 +55,14 @@ export const profile = {
   welcomeIntro:
     "Computer engineer exploring the intersection of software, hardware and infrastructure, with a focus on building reliable, intelligent systems.",
 
+  /** The Welcome window's words, exactly as approved: nothing is added. */
+  welcome: {
+    greeting: "Hello, I'm",
+    name: "Abdalkarim Dwikat.",
+    intro: "I like understanding how things work, taking them apart and building something better.",
+    detail: "Exploring computing, from hardware and software to networks and infrastructure.",
+  },
+
   positioning:
     "Computer Engineering graduate working across the full stack of the discipline — AI and backend software, real-time ML on embedded Linux, and RTL design and SystemVerilog/UVM verification.",
 } as const;

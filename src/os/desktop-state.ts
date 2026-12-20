@@ -11,7 +11,9 @@
  */
 import {
   WORKSPACES,
+  placeWindow,
   reduce,
+  type Size,
   type Viewport,
   type WMState,
   type WindowMode,
@@ -30,13 +32,16 @@ export interface DesktopRecord {
   windows: WindowState[];
   focused: string | null;
   workspace: number;
+  /** Layout revision of each app when the record was written (absent: 1). */
+  layouts?: Record<string, number>;
 }
 
 const MODES: ReadonlySet<WindowMode> = new Set(["normal", "maximized", "snap-left", "snap-right"]);
 
 /** What is written to storage. Counters are rebuilt on restore. */
-export function toRecord(state: WMState): DesktopRecord {
+export function toRecord(state: WMState, layouts?: Record<string, number>): DesktopRecord {
   return {
+    ...(layouts && Object.keys(layouts).length ? { layouts } : {}),
     windows: state.windows
       .filter((w) => !EPHEMERAL_APPS.has(w.app))
       .map((w) => {
@@ -70,6 +75,9 @@ export interface RestoreOptions {
   isSingleton: (app: string) => boolean;
   /** Optional per-app check of a launch argument. */
   argOk?: (app: string, arg: string) => boolean;
+  /** The app's current layout revision and default size, if it has one. A
+   *  window saved under an older revision gets the default size back. */
+  layout?: (app: string) => { rev: number; size: Size } | undefined;
 }
 
 /**
@@ -82,6 +90,7 @@ export function fromRecord(data: unknown, o: RestoreOptions): WMState | null {
   const d = data as Record<string, unknown>;
   if (!Array.isArray(d.windows) || d.windows.length > MAX_WINDOWS) return null;
 
+  const savedLayouts = d.layouts && typeof d.layouts === "object" ? (d.layouts as Record<string, unknown>) : {};
   const seen = new Set<string>();
   const singletons = new Set<string>();
   const windows: WindowState[] = [];
@@ -114,6 +123,9 @@ export function fromRecord(data: unknown, o: RestoreOptions): WMState | null {
       z: w.z as number,
       workspace: w.workspace as number,
     };
+    const layout = o.layout?.(w.app);
+    const savedRev = finite(savedLayouts[w.app]) ? (savedLayouts[w.app] as number) : 1;
+    if (layout && savedRev < layout.rev) win.rect = placeWindow(layout.size, o.vp, 0);
     if (typeof w.arg === "string") win.arg = w.arg;
     if (typeof w.beforeCompact === "string" && MODES.has(w.beforeCompact as WindowMode)) win.beforeCompact = w.beforeCompact as WindowMode;
     windows.push(win);

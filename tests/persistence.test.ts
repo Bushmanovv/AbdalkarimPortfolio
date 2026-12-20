@@ -329,3 +329,23 @@ test("the arg action records a location without touching focus or stacking", () 
   assert.equal(next.zTop, s.zTop);
   assert.equal(reduce(next, { type: "arg", id: "terminal-1", arg: "/home/karim" }), next);
 });
+
+test("a window saved under an older layout revision gets the new default size", () => {
+  const vp = { w: 1440, h: 900 };
+  let s = open(emptyState, "welcome", vp);
+  s = reduce(s, { type: "resize", id: "welcome-1", rect: { x: 40, y: 60, w: 1100, h: 700 }, vp });
+  s = open(s, "about", vp);
+  const layout = (app: string) => (app === "welcome" ? { rev: 2, size: { w: 760, h: 460 } } : undefined);
+
+  // A record from before the revision existed (no `layouts`): Welcome resets, About keeps its rect.
+  const old = JSON.parse(JSON.stringify(toRecord(s)));
+  const back = fromRecord(old, opts(vp, { layout }))!;
+  const welcome = back.windows.find((w) => w.app === "welcome")!;
+  assert.deepEqual([welcome.rect.w, welcome.rect.h], [760, 460]);
+  assert.deepEqual(back.windows.find((w) => w.app === "about")!.rect, s.windows.find((w) => w.app === "about")!.rect);
+
+  // A record written under the current revision keeps the visitor's own size.
+  const current = JSON.parse(JSON.stringify(toRecord(s, { welcome: 2 })));
+  const kept = fromRecord(current, opts(vp, { layout }))!.windows.find((w) => w.app === "welcome")!;
+  assert.deepEqual(kept.rect, s.windows.find((w) => w.app === "welcome")!.rect);
+});

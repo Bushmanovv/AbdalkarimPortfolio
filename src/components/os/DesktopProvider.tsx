@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { apps, isAppId, type AppId } from "@/os/apps";
+import { appLayouts, apps, isAppId, type AppId } from "@/os/apps";
 import { EPHEMERAL_APPS, fromRecord, toRecord } from "@/os/desktop-state";
 import { browserKV, clear, load, save, type StoreKey } from "@/os/persistence";
 import type { ResetScope } from "@/os/shell";
@@ -158,6 +158,9 @@ function readViewport(): Viewport {
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+/** Layout revisions written with every saved desktop. */
+const LAYOUTS = appLayouts();
+
 /** Rebuilds the saved desktop for the current viewport, or null. */
 function restoredState(): WMState | null {
   const r = load(browserKV(), "desktop", (data) =>
@@ -165,6 +168,10 @@ function restoredState(): WMState | null {
       vp: readViewport(),
       isApp: (app) => isAppId(app),
       isSingleton: (app) => !!apps[app as AppId]?.singleton,
+      layout: (app) => {
+        const def = apps[app as AppId];
+        return def?.layout ? { rev: def.layout, size: def.size } : undefined;
+      },
       // Shape checks only: the file system is not loaded at start-up (it
       // stays out of the first-load bundle). Apps handle a path that no
       // longer exists — the Editor closes, Files and Terminal open at ~.
@@ -240,12 +247,12 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   // Save every change once restored; coalesced, and flushed on page hide.
   useEffect(() => {
     if (!restored.current) return;
-    const id = window.setTimeout(() => save(browserKV(), "desktop", toRecord(stateRef.current)), 250);
+    const id = window.setTimeout(() => save(browserKV(), "desktop", toRecord(stateRef.current, LAYOUTS)), 250);
     return () => window.clearTimeout(id);
   }, [state]);
   useEffect(() => {
     const flush = () => {
-      if (restored.current) save(browserKV(), "desktop", toRecord(stateRef.current));
+      if (restored.current) save(browserKV(), "desktop", toRecord(stateRef.current, LAYOUTS));
     };
     const onVis = () => document.visibilityState === "hidden" && flush();
     window.addEventListener("pagehide", flush);

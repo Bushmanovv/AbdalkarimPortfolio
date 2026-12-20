@@ -163,8 +163,8 @@ export function DesktopIcons() {
           className: cn(
             "group flex h-[86px] w-full flex-col items-center gap-1 border px-1 pt-2 outline-none transition-colors duration-150 sm:w-[88px]",
             isSelected
-              ? "border-term-green/35 bg-term-green/[0.09]"
-              : "border-transparent hover:border-line/80 hover:bg-fg/[0.04]",
+              ? "border-term-green/30 bg-term-green/[0.08]"
+              : "border-transparent hover:bg-fg/[0.06]",
             "focus-visible:border-term-green/60 focus-visible:bg-term-green/[0.06]",
           ),
         };
@@ -182,7 +182,7 @@ export function DesktopIcons() {
             <span
               className={cn(
                 "os-icon-label mt-0.5 max-w-full truncate px-1.5 py-px font-mono text-[11px] leading-4",
-                isSelected ? "bg-term-green/25 text-fg" : "text-fg-secondary group-hover:text-fg",
+                isSelected ? "bg-term-green/25 text-fg" : "text-fg/85 group-hover:text-fg",
               )}
             >
               {label}

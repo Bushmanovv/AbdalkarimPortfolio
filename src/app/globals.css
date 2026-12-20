@@ -305,8 +305,57 @@ html.booting::before {
 
   .os-icon-label {
     text-shadow:
-      0 1px 2px rgb(0 0 0 / 0.95),
-      0 0 6px rgb(0 0 0 / 0.85);
+      0 1px 1px rgb(0 0 0 / 1),
+      0 1px 3px rgb(0 0 0 / 0.9),
+      0 0 8px rgb(0 0 0 / 0.75);
+  }
+
+  /* A soft shade behind the icon area only: it darkens the wallpaper where
+     the labels sit and fades out to nothing, so there is no visible edge
+     and no tile behind each icon. The artwork itself is not touched. */
+  [data-desktop-icons]::before {
+    content: "";
+    position: absolute;
+    inset: -2rem -9rem -2rem 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      to right,
+      rgb(8 11 15 / 0.68) 0%,
+      rgb(8 11 15 / 0.58) 50%,
+      rgb(8 11 15 / 0.28) 78%,
+      transparent 100%
+    );
+  }
+
+  @media (max-width: 639px) {
+    /* Phone: icons form a grid across the top of the screen. */
+    [data-desktop-icons]::before {
+      inset: -2rem 0 -4rem;
+      background: linear-gradient(to bottom, rgb(8 11 15 / 0.55) 0%, rgb(8 11 15 / 0.4) 70%, transparent 100%);
+    }
+  }
+
+  /* WELCOME — a short, staggered rise when the window opens (~450 ms in
+     all). `backwards` fill only: once finished, nothing is held, so the
+     boot cinematic's own styling of these elements is never overridden. */
+  .welcome-in {
+    animation: welcome-in 360ms cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+    animation-delay: calc(var(--welcome-i, 0) * 30ms);
+  }
+
+  @keyframes welcome-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+
+  /* The portrait's black background is blended away by the wrapper
+     (lighten); the mask fades its edges into the window. */
+  .welcome-portrait {
+    mix-blend-mode: lighten;
+    mask-image: radial-gradient(ellipse 72% 62% at 50% 42%, #000 58%, transparent 100%);
   }
 
   .os-window-compact {
