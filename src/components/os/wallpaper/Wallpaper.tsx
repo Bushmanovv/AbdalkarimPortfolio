@@ -2,7 +2,7 @@
 
 import type { ComponentType } from "react";
 
-import { DigitalHorizon } from "./DigitalHorizon";
+import { AsciiScene } from "./AsciiScene";
 
 /**
  * KARIM.OS — WALLPAPER
@@ -17,9 +17,10 @@ import { DigitalHorizon } from "./DigitalHorizon";
  * manager or bars depends on which one runs. The legibility scrims and the
  * edition label are shell furniture and stay regardless of the engine.
  *
- * Current engine: Digital Horizon (`./DigitalHorizon`, model in
- * `os/horizon.ts`). Its visuals are not final; see the tracked dependency in
- * docs/karim-os.
+ * Current engine: ASCII Scene (`./AsciiScene`), which plays the "aurora
+ * fjord" piece from the open-source ascii.rest library (MIT). The previous
+ * engine, Digital Horizon (`./DigitalHorizon`, model in `os/horizon.ts`),
+ * stays in the tree and can be put back here.
  */
 
 export interface WallpaperEngineProps {
@@ -27,7 +28,7 @@ export interface WallpaperEngineProps {
   covered: boolean;
 }
 
-const ENGINE: ComponentType<WallpaperEngineProps> = DigitalHorizon;
+const ENGINE: ComponentType<WallpaperEngineProps> = AsciiScene;
 
 export function Wallpaper({ covered }: WallpaperEngineProps) {
   const Engine = ENGINE;
