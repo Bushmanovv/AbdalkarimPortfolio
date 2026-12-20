@@ -28,7 +28,9 @@ export type AppId =
   | "workshop"
   | "homelab"
   | "contact"
-  | "editor";
+  | "editor"
+  | "snake"
+  | "mines";
 
 export type AppAccent = "green" | "cyan" | "purple" | "yellow" | "neutral";
 
@@ -201,6 +203,26 @@ export const apps: Record<AppId, AppDefinition> = {
     status: "ready",
     keywords: ["editor", "text", "notepad", "vim", "nano", "edit", "file"],
   },
+  snake: {
+    id: "snake",
+    title: "Snake",
+    accent: "green",
+    size: { w: 640, h: 520 },
+    singleton: true,
+    summary: "A quick game: eat, grow, don't hit the walls",
+    status: "ready",
+    keywords: ["snake", "game", "games", "play", "arcade", "fun"],
+  },
+  mines: {
+    id: "mines",
+    title: "Mines",
+    accent: "purple",
+    size: { w: 460, h: 520 },
+    singleton: true,
+    summary: "A quick puzzle: clear the field without opening a mine",
+    status: "ready",
+    keywords: ["mines", "minesweeper", "game", "games", "play", "puzzle", "fun"],
+  },
 };
 
 /** Desktop shortcuts, in display order. */
@@ -216,6 +238,8 @@ export const desktopShortcuts: AppId[] = [
   "workshop",
   "homelab",
   "contact",
+  "snake",
+  "mines",
 ];
 
 /** Taskbar quick-launch pins. */

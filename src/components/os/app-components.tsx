@@ -21,6 +21,8 @@ const loaders = {
   editor: () => import("./apps/EditorApp"),
   sections: () => import("./apps/SectionApps"),
   workshop: () => import("./apps/WorkshopApp"),
+  snake: () => import("./apps/SnakeApp"),
+  mines: () => import("./apps/MinesApp"),
   pending: () => import("./apps/PendingApp").then((m) => ({ default: m.PendingApp })),
 };
 
@@ -30,6 +32,8 @@ const FilesApp = lazy(loaders.home);
 const EditorApp = lazy(loaders.editor);
 const PendingApp = lazy(loaders.pending);
 const WorkshopApp = lazy(loaders.workshop);
+const SnakeApp = lazy(loaders.snake);
+const MinesApp = lazy(loaders.mines);
 const section = (name: "AboutApp" | "ContactApp" | "EducationApp" | "ExperienceApp" | "SkillsApp" | "ProjectsApp") =>
   lazy(() => loaders.sections().then((m) => ({ default: m[name] })));
 const AboutApp = section("AboutApp");
@@ -63,6 +67,10 @@ function body(app: AppId) {
       return <ProjectsApp />;
     case "workshop":
       return <WorkshopApp />;
+    case "snake":
+      return <SnakeApp />;
+    case "mines":
+      return <MinesApp />;
     default:
       return apps[app].status === "planned" ? <PendingApp app={app} /> : null;
   }

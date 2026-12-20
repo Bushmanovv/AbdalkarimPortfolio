@@ -101,6 +101,19 @@ const paths: Record<Glyph, React.ReactNode> = {
       <path d="M3 6l9 7 9-7" />
     </>
   ),
+  snake: (
+    <>
+      <path d="M4 18h7a3 3 0 000-6H9a3 3 0 010-6h9" />
+      <path d="M18 6h.01M21 6l-3-1.5M21 6l-3 1.5" />
+    </>
+  ),
+  mines: (
+    <>
+      <circle cx="12" cy="13" r="5" />
+      <path d="M12 3v3M12 20v1M4 13H3M21 13h-1M6.3 7.3l1.4 1.4M17.7 7.3l-1.4 1.4" />
+      <path d="M10.5 11.5h.01" />
+    </>
+  ),
   editor: (
     <>
       <path d="M5 3h9l4 4v6" />
