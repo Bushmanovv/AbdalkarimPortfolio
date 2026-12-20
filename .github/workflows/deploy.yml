@@ -53,8 +53,13 @@ jobs:
       # The 3D workshop's assets include licence-restricted models and stay
       # out of the repository (public/workshop/ is git-ignored). Fail loudly
       # if they ever reach the published site before the licences allow it.
+      # Checks the folder and, in case the assets ever arrive by another
+      # path, any 3D model, compressed texture or baked HDR anywhere in out/.
       - name: Guard — no workshop assets in the artifact
-        run: test ! -e out/workshop/build
+        run: |
+          test ! -e out/workshop/build
+          found="$(find out \( -iname '*.glb' -o -iname '*.gltf' -o -iname '*.ktx2' -o -iname '*.hdr' -o -iname '*.blend' \) -print)"
+          if [ -n "$found" ]; then echo "Workshop assets found in out/:"; echo "$found"; exit 1; fi
 
       - uses: actions/upload-pages-artifact@v3
         with:

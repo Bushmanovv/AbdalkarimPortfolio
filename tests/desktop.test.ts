@@ -60,9 +60,12 @@ test("the brief's desktop shortcuts are all present", () => {
   }
 });
 
-test("planned apps declare their batch; app hrefs are internal paths", () => {
+test("planned apps carry a visitor-facing note; app hrefs are internal paths", () => {
   for (const app of appList) {
-    if (app.status === "planned") assert.ok(app.batch, `${app.id} needs a batch`);
+    if (app.status === "planned") {
+      assert.ok(app.plannedNote, `${app.id} needs a plannedNote`);
+      assert.doesNotMatch(app.plannedNote!, /batch/i, `${app.id}: no development-process wording`);
+    }
     if (app.href) assert.match(app.href, /^\/[a-z/-]*$/);
   }
 });

@@ -192,7 +192,7 @@ export default function Launcher() {
                       </span>
                       {r.app.status === "planned" ? (
                         <span className="shrink-0 text-[10px] tracking-[0.08em] text-fg-muted">
-                          BATCH {r.app.batch}
+                          SOON
                         </span>
                       ) : null}
                     </>

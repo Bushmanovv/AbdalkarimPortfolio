@@ -14,18 +14,11 @@ import { OsIcon } from "../icons";
 /**
  * Window for an application that is declared but not built yet.
  *
- * It says plainly which batch delivers the app, shows only facts that already
- * exist in the portfolio's data files, and links to the standalone page that
- * holds the full content today — so nothing becomes unreachable while the
- * desktop is under construction. Nothing here is placeholder copy presented
- * as content.
+ * It says plainly that the app is in preparation, shows only facts that
+ * already exist in the portfolio's data files (or the app's own
+ * `plannedNote`), and links to the standalone page that holds the content
+ * when there is one. Nothing here is placeholder copy presented as content.
  */
-
-const BATCH_NOTE: Record<string, string> = {
-  B: "Batch B — virtual file system, terminal and file explorer",
-  C: "Batch C — migration of the existing portfolio content",
-  D: "Batch D — expanded engineering applications",
-};
 
 function facts(id: AppId): string[] {
   switch (id) {
@@ -57,10 +50,8 @@ function facts(id: AppId): string[] {
       return ["A stateful shell over the same file system as the file explorer", "The current command set and ssh neurograsp carry over"];
     case "workshop":
       return ["The 3D engineering workshop, loaded only when opened"];
-    case "homelab":
-      return ["Published only from sanitised, public-safe details you provide"];
     default:
-      return [];
+      return apps[id].plannedNote ? [apps[id].plannedNote!] : [];
   }
 }
 
@@ -80,7 +71,7 @@ export function PendingApp({ app }: { app: AppId }) {
       </div>
 
       <p className="mt-6 inline-flex border border-term-yellow/35 bg-term-yellow/10 px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-term-yellow">
-        IN DEVELOPMENT · {def.batch ? BATCH_NOTE[def.batch].toUpperCase() : "PLANNED"}
+        IN PREPARATION
       </p>
 
       {list.length ? (

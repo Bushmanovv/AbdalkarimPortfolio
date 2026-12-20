@@ -11,7 +11,7 @@
  * `components/os/app-components.tsx`, lazily for everything but Welcome.
  *
  * `status` is honest about what exists: an app still marked `planned` opens a
- * window that says which batch delivers it and links to the current
+ * window that says it is in preparation and links to the current
  * standalone page, so no content becomes unreachable in the meantime.
  */
 
@@ -55,8 +55,8 @@ export interface AppDefinition {
   /** One line for the launcher and search results. */
   summary: string;
   status: AppStatus;
-  /** Which delivery batch implements a `planned` app. */
-  batch?: "B" | "C" | "D";
+  /** Visitor-facing note shown while a `planned` app has no content yet. */
+  plannedNote?: string;
   /** Extra search terms. */
   keywords: string[];
 }
@@ -177,7 +177,7 @@ export const apps: Record<AppId, AppDefinition> = {
     singleton: true,
     summary: "Infrastructure, networking and self-hosted services",
     status: "planned",
-    batch: "D",
+    plannedNote: "Notes from my home lab are being prepared for publication and will appear here.",
     keywords: ["homelab", "home lab", "infrastructure", "network", "server", "lab"],
   },
   contact: {
@@ -197,7 +197,7 @@ export const apps: Record<AppId, AppDefinition> = {
     accent: "cyan",
     size: { w: 760, h: 560 },
     singleton: false,
-    summary: "View and edit text files (changes last for this session)",
+    summary: "View and edit text files (your changes stay in this browser)",
     status: "ready",
     keywords: ["editor", "text", "notepad", "vim", "nano", "edit", "file"],
   },
