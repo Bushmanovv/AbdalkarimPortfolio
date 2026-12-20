@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -13,7 +14,10 @@ import {
   type ReactNode,
 } from "react";
 
-import { apps, type AppId } from "@/os/apps";
+import { apps, isAppId, type AppId } from "@/os/apps";
+import { EPHEMERAL_APPS, fromRecord, toRecord } from "@/os/desktop-state";
+import { browserKV, clear, load, save, type StoreKey } from "@/os/persistence";
+import type { ResetScope } from "@/os/shell";
 import {
   COMPACT_BREAKPOINT,
   emptyState,
@@ -35,7 +39,17 @@ import {
  *
  * Everything that changes windows goes through `dispatch` into the pure
  * reducer in `os/window-manager.ts`; this file only adds what needs the DOM —
- * the live viewport, focus restoration and the reboot side effects.
+ * the live viewport, focus restoration, the reboot side effects and session
+ * persistence:
+ *
+ *  - The saved desktop (`karimos.desktop`, see os/desktop-state.ts) is
+ *    restored once per page load. When the boot cinematic is about to run
+ *    (`html.booting`), it lands on the Welcome window as designed and the
+ *    saved session replaces it when the boot finishes; otherwise it is
+ *    restored before the first paint.
+ *  - Nothing is saved until that restore has happened, then every change is
+ *    saved (coalesced) and flushed when the page is hidden — which is also
+ *    what carries the session across a trip to the Workshop and back.
  */
 
 /** Before the first client measurement. Only used to size windows that are
@@ -85,6 +99,8 @@ interface DesktopContextValue {
   move: (id: string, x: number, y: number) => void;
   resize: (id: string, rect: Rect) => void;
   materialize: (id: string, rect: Rect) => void;
+  /** Records where an app is (e.g. Files' folder) for the next visit. */
+  setArg: (id: string, arg: string | undefined) => void;
   setWorkspace: (n: number) => void;
   cycle: (dir: 1 | -1) => void;
   showDesktop: () => void;
@@ -98,6 +114,11 @@ interface DesktopContextValue {
   /** Incremented by `reboot`; the boot overlay replays when it changes. */
   bootRun: number;
   reboot: () => void;
+
+  /** Clears stored data and restores the matching defaults. */
+  resetStored: (scope: ResetScope) => void;
+  /** Bumped when stored terminal history is cleared, so terminals follow. */
+  historyEpoch: number;
 }
 
 const DesktopContext = createContext<DesktopContextValue | null>(null);
@@ -135,6 +156,28 @@ function readViewport(): Viewport {
   return { w: window.innerWidth, h: window.innerHeight };
 }
 
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** Rebuilds the saved desktop for the current viewport, or null. */
+function restoredState(): WMState | null {
+  const r = load(browserKV(), "desktop", (data) =>
+    fromRecord(data, {
+      vp: readViewport(),
+      isApp: (app) => isAppId(app),
+      isSingleton: (app) => !!apps[app as AppId]?.singleton,
+      // Shape checks only: the file system is not loaded at start-up (it
+      // stays out of the first-load bundle). Apps handle a path that no
+      // longer exists — the Editor closes, Files and Terminal open at ~.
+      argOk: (app, arg) => {
+        if (app === "editor" || app === "home" || app === "terminal") return arg.startsWith("/");
+        if (app === "projects") return /^[a-z0-9-]{1,80}$/.test(arg);
+        return true;
+      },
+    }),
+  );
+  return r.status === "ok" ? r.data : null;
+}
+
 export function DesktopProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reduce, undefined, initialDesktopState);
   const compact = useSyncExternalStore(
@@ -145,6 +188,9 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
   const [bootRun, setBootRun] = useState(0);
+  const [historyEpoch, setHistoryEpoch] = useState(0);
+  /** Set once the saved session has been restored (or found absent). */
+  const restored = useRef(false);
 
   const openers = useRef(new Map<string, Element>());
   const stateRef = useRef(state);
@@ -165,6 +211,48 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  // Restore the saved session once per page load (see the module comment).
+  useIsoLayoutEffect(() => {
+    const root = document.documentElement;
+    const apply = () => {
+      if (restored.current) return;
+      restored.current = true;
+      const next = restoredState();
+      if (next) dispatch({ type: "reset", state: next });
+    };
+    if (!root.classList.contains("booting")) {
+      apply();
+      return;
+    }
+    const watch = new MutationObserver(() => {
+      if (!root.classList.contains("booting")) {
+        watch.disconnect();
+        apply();
+      }
+    });
+    watch.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => watch.disconnect();
+  }, []);
+
+  // Save every change once restored; coalesced, and flushed on page hide.
+  useEffect(() => {
+    if (!restored.current) return;
+    const id = window.setTimeout(() => save(browserKV(), "desktop", toRecord(stateRef.current)), 250);
+    return () => window.clearTimeout(id);
+  }, [state]);
+  useEffect(() => {
+    const flush = () => {
+      if (restored.current) save(browserKV(), "desktop", toRecord(stateRef.current));
+    };
+    const onVis = () => document.visibilityState === "hidden" && flush();
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
 
@@ -228,6 +316,24 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     setBootRun((n) => n + 1);
   }, []);
 
+  const resetStored = useCallback((scope: ResetScope) => {
+    const kv = browserKV();
+    const keys: StoreKey[] = scope === "all" ? ["desktop", "fs", "shell", "prefs"] : scope === "files" ? ["fs"] : scope === "desktop" ? ["desktop"] : ["shell"];
+    if (scope === "files" || scope === "all") void import("@/os/portfolio-fs").then((m) => m.resetFiles());
+    if (scope === "history" || scope === "all") setHistoryEpoch((n) => n + 1);
+    clear(kv, keys);
+    if (scope === "desktop" || scope === "all") {
+      // Keep the window the reset was typed in (if any) so the visitor sees
+      // the result; everything else returns to the first-visit layout.
+      const keep = stateRef.current.windows.find((w) => w.id === stateRef.current.focused && !EPHEMERAL_APPS.has(w.app));
+      let next = initialDesktopState();
+      if (keep && keep.app !== "welcome") {
+        next = reduce(next, { type: "open", app: keep.app, title: keep.title, size: apps[keep.app as AppId].size, vp: readViewport(), singleton: true, compact: isCompact(readViewport()), arg: keep.arg });
+      }
+      dispatch({ type: "reset", state: next });
+    }
+  }, []);
+
   const value = useMemo<DesktopContextValue>(
     () => ({
       state,
@@ -244,6 +350,7 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       move: (id, x, y) => act({ type: "move", id, x, y, vp: readViewport() }),
       resize: (id, rect) => act({ type: "resize", id, rect, vp: readViewport() }),
       materialize: (id, rect) => act({ type: "materialize", id, rect, vp: readViewport() }),
+      setArg: (id, arg) => act({ type: "arg", id, arg }),
       setWorkspace: (n) => act({ type: "workspace", n }),
       cycle: (dir) => act({ type: "cycle", dir }),
       showDesktop: () => act({ type: "showDesktop" }),
@@ -254,8 +361,10 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
       closeMenu: () => setMenu(null),
       bootRun,
       reboot,
+      resetStored,
+      historyEpoch,
     }),
-    [state, compact, launch, close, act, launcherOpen, menu, bootRun, reboot],
+    [state, compact, launch, close, act, launcherOpen, menu, bootRun, reboot, resetStored, historyEpoch],
   );
 
   return <DesktopContext.Provider value={value}>{children}</DesktopContext.Provider>;

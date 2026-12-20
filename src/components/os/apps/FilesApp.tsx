@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { cn } from "@/lib/utils";
+import { browserKV, defaultPrefs, load, save, validatePrefs } from "@/os/persistence";
 import { getVFS } from "@/os/portfolio-fs";
 import { HOME, basename, dirname, displayPath, type VNode } from "@/os/vfs";
 
@@ -50,7 +51,16 @@ export default function FilesApp() {
   const [back, setBack] = useState<string[]>([]);
   const [forward, setForward] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [showHidden, setShowHidden] = useState(false);
+  const [showHidden, setShowHiddenState] = useState(() => {
+    const r = load(browserKV(), "prefs", validatePrefs);
+    return r.status === "ok" ? r.data.filesShowHidden : defaultPrefs.filesShowHidden;
+  });
+  const setShowHidden = (next: (v: boolean) => boolean) =>
+    setShowHiddenState((v) => {
+      const value = next(v);
+      save(browserKV(), "prefs", { ...defaultPrefs, filesShowHidden: value });
+      return value;
+    });
   const listRef = useRef<HTMLDivElement>(null);
 
   // A re-launch of this window with a new folder (e.g. `open ~/projects`).
@@ -66,6 +76,8 @@ export default function FilesApp() {
 
   useEffect(() => {
     desktop.retitle(win.id, `Files — ${displayPath(path)}`);
+    // Remembered with the desktop, so a restored window reopens here.
+    desktop.setArg(win.id, path);
   }, [desktop, win.id, path]);
 
   function navigate(to: string) {

@@ -6,7 +6,8 @@ import { profile } from "@/data/profile";
 import { documentedAliases, runCommand } from "@/lib/commands";
 import { motd as neurograspMotd } from "@/lib/neurograsp/console";
 import { cn } from "@/lib/utils";
-import { getVFS } from "@/os/portfolio-fs";
+import { browserKV, historyToStore, load, save, validateShell } from "@/os/persistence";
+import { fsPersistStatus, getVFS } from "@/os/portfolio-fs";
 import { appForPath } from "@/os/routes";
 import { HOME, complete, displayPath, execute, type Line, type Tone } from "@/os/shell";
 
@@ -22,6 +23,11 @@ import { useWindow } from "../window-context";
  *
  * Keys: Enter runs, ↑/↓ walk history, Tab completes, Ctrl+L clears,
  * Ctrl+C abandons the line (and stops a streaming command).
+ *
+ * Kept between visits: the command history (shared by every terminal,
+ * filtered of anything that looks like a secret, last 100 lines — see
+ * os/persistence.ts) and each window's working directory (as its launch
+ * argument, restored with the desktop). Scrollback is not kept.
  */
 
 const toneClass: Record<Tone, string> = {
@@ -61,6 +67,25 @@ function Prompt({ cwd, host }: { cwd: string; host: string }) {
 let keySeq = 0;
 const asEntries = (lines: Line[]): Entry[] => lines.map((line) => ({ key: ++keySeq, line }));
 
+function storedHistory(): string[] {
+  const r = load(browserKV(), "shell", validateShell);
+  return r.status === "ok" ? r.data.history : [];
+}
+
+/** One-off notes about how this browser keeps the visitor's data. */
+function storageNotes(): Line[] {
+  const s = fsPersistStatus();
+  const notes: Line[] = [];
+  if (s.state === "session") notes.push({ text: "Storage is unavailable in this browser: files and history last for this visit only.", tone: "yellow" });
+  if (s.state === "full") notes.push({ text: "Storage is full: recent file changes could not be saved. Try `df` and `rm`.", tone: "yellow" });
+  if (s.recovered) notes.push({ text: `Saved files could not be read (${s.recovered}) and were reset.`, tone: "yellow" });
+  for (const c of s.report?.conflicts ?? []) {
+    notes.push({ text: `The portfolio now uses ${displayPath(c.from)}; your version was kept as ${displayPath(c.to)}.`, tone: "yellow" });
+  }
+  if (s.report?.dropped.length) notes.push({ text: `${s.report.dropped.length} saved item(s) could not be restored.`, tone: "yellow" });
+  return notes;
+}
+
 export default function TerminalApp() {
   const desktop = useDesktop();
   const win = useWindow();
@@ -70,13 +95,15 @@ export default function TerminalApp() {
     asEntries([
       { text: "KARIM.OS Desktop Edition — ksh", tone: "green" },
       { text: "Type 'help' for commands, 'ls' to look around, 'neofetch' for the system.", tone: "muted" },
+      ...storageNotes(),
       { text: "" },
     ]),
   );
   const [cwd, setCwd] = useState(() => (win.arg && vfs.get(win.arg)?.kind === "dir" ? win.arg : HOME));
   const [session, setSession] = useState<string | null>(null);
   const [input, setInput] = useState("");
-  const [history, setHistory] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>(storedHistory);
+  const [lastStatus, setLastStatus] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -100,6 +127,15 @@ export default function TerminalApp() {
 
   useEffect(() => stopStream, [stopStream]);
 
+  // `reset history` / `history -c` in any terminal empties every terminal.
+  const epoch = useRef(desktop.historyEpoch);
+  useEffect(() => {
+    if (epoch.current === desktop.historyEpoch) return;
+    epoch.current = desktop.historyEpoch;
+    setHistory([]);
+    setCursor(null);
+  }, [desktop.historyEpoch]);
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [entries]);
@@ -111,9 +147,11 @@ export default function TerminalApp() {
 
   const run = (raw: string) => {
     const promptEntry: Entry = { key: ++keySeq, prompt: { cwd: displayPath(cwd), host, input: raw } };
-    const nextHistory = raw.trim() ? [...history, raw] : history;
+    // Inside a remote session (ssh neurograsp) input is not history.
+    const nextHistory = raw.trim() && !session ? [...history, raw].slice(-500) : history;
     setHistory(nextHistory);
     setCursor(null);
+    if (nextHistory !== history) save(browserKV(), "shell", { history: historyToStore(nextHistory) });
 
     const r = execute(raw, {
       vfs,
@@ -125,11 +163,14 @@ export default function TerminalApp() {
       host: profile.host,
       uptimeMs: Date.now() - started,
       columns: 96,
+      lastStatus,
     });
+    setLastStatus(r.status);
 
     if (r.clear) setEntries([]);
     else push([promptEntry, ...asEntries(r.lines)]);
     setCwd(r.cwd);
+    if (r.cwd !== cwd) desktop.setArg(win.id, r.cwd);
 
     if (r.enterSession) {
       setSession(r.enterSession);
@@ -151,8 +192,14 @@ export default function TerminalApp() {
       });
     }
     if (r.openUrl) window.open(r.openUrl, "_blank", "noopener,noreferrer");
-    if (r.open) desktop.launch(r.open.app, { arg: r.open.arg });
-    if (r.edit) desktop.launch("editor", { arg: r.edit });
+    for (const l of r.launches ?? []) {
+      if ("open" in l) desktop.launch(l.open.app, { arg: l.open.arg });
+      else desktop.launch("editor", { arg: l.edit });
+    }
+    if (r.reset) {
+      if (r.reset === "history" || r.reset === "all") setHistory([]);
+      desktop.resetStored(r.reset);
+    }
     if (r.close) desktop.close(win.id);
   };
 

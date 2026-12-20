@@ -11,7 +11,9 @@ import { useWindow } from "../window-context";
  * WORKSHOP — the 3D room in a window. The room rests while the window is
  * minimised or on another workspace, and is disposed when it closes.
  * Using the computer in the room brings you back to the desktop (you are
- * already "at" KARIM.OS); the full-screen version boots into it instead.
+ * already "at" KARIM.OS): the room is minimised and the windows behind it
+ * take focus again. The full-screen version boots into KARIM.OS instead, and
+ * the saved session (os/desktop-state.ts) brings the same windows back.
  */
 export default function WorkshopApp() {
   const desktop = useDesktop();
@@ -19,7 +21,11 @@ export default function WorkshopApp() {
 
   const toDesktop = () => {
     desktop.minimize(win.id);
-    desktop.launch("welcome");
+    const others = desktop.state.windows.some(
+      (w) => w.id !== win.id && !w.minimized && w.workspace === desktop.state.workspace,
+    );
+    // Nothing behind the room: land somewhere rather than on an empty desktop.
+    if (!others) desktop.launch("welcome");
   };
 
   return (

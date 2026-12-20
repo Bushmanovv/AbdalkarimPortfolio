@@ -12,9 +12,11 @@ import { useWindow } from "../window-context";
 /**
  * TEXT EDITOR — opens one file of the virtual file system.
  *
- * Saving writes to the session overlay (`os/vfs.ts`): portfolio files can be
- * edited and experimented with, and a reload restores them. Ctrl/⌘+S saves;
- * the title shows a ● while there are unsaved changes.
+ * Saving writes to the visitor's side of the file system (`os/vfs.ts`), which
+ * is kept in this browser between visits. Portfolio files can be edited too:
+ * the edit is the visitor's own override and `reset files` restores the
+ * original. Ctrl/⌘+S saves; the title shows a ● while there are unsaved
+ * changes.
  */
 
 export default function EditorApp() {
@@ -35,7 +37,7 @@ export default function EditorApp() {
   const gutter = useRef<HTMLDivElement>(null);
 
   const node = vfs.get(path);
-  const wasGenerated = node?.kind === "file" && node.readonly;
+  const wasGenerated = node?.kind === "file" && !!node.system;
   const dirty = text !== saved;
 
   useEffect(() => {
@@ -46,11 +48,18 @@ export default function EditorApp() {
     if (win.focused) area.current?.focus({ preventScroll: true });
   }, [win.focused]);
 
+  // Every launch with a path creates its file first (`edit`, "new file"), so a
+  // missing file means a restored window whose file is gone: don't show it.
+  useEffect(() => {
+    if (win.arg && !vfs.get(path)) desktop.close(win.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const save = () => {
     const r = vfs.write(path, text);
     if (r.ok) {
       setSaved(text);
-      setNote(wasGenerated ? "Saved for this session — reload to restore the original." : "Saved.");
+      setNote(wasGenerated ? "Saved in this browser — `reset files` in the Terminal restores the original." : "Saved in this browser.");
     } else setNote(r.error);
   };
 
@@ -125,7 +134,7 @@ export default function EditorApp() {
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-bg-secondary px-3 py-1 text-[11px] text-fg-muted">
-        <span className="truncate">{note ?? (wasGenerated ? "Generated from the portfolio — edits last for this session" : dirty ? "Modified" : "")}</span>
+        <span className="truncate">{note ?? (wasGenerated ? "Portfolio file — your edits stay in this browser" : dirty ? "Modified" : "")}</span>
         <span className="shrink-0 tabular-nums">
           Ln {pos.line}, Col {pos.col} · {lineCount} lines
         </span>

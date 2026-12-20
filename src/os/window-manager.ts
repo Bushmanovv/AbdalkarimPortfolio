@@ -75,6 +75,8 @@ export interface WindowState {
   workspace: number;
   /** App-specific launch argument (e.g. a file path or project slug). */
   arg?: string;
+  /** The mode a phone-sized viewport overrode; restored when it widens. */
+  beforeCompact?: WindowMode;
 }
 
 export interface WMState {
@@ -103,6 +105,9 @@ export type WMAction =
     }
   | { type: "close"; id: string }
   | { type: "retitle"; id: string; title: string }
+  /** An app records where it is (e.g. Files' folder), so a restored
+   *  session reopens it there. Never changes focus or stacking. */
+  | { type: "arg"; id: string; arg: string | undefined }
   | { type: "focus"; id: string }
   | { type: "minimize"; id: string }
   | { type: "toggleMinimize"; id: string }
@@ -289,6 +294,12 @@ export function reduce(state: WMState, action: WMAction): WMState {
       return { ...state, windows: update(state, action.id, { title: action.title }) };
     }
 
+    case "arg": {
+      const target = state.windows.find((w) => w.id === action.id);
+      if (!target || target.arg === action.arg) return state;
+      return { ...state, windows: update(state, action.id, { arg: action.arg }) };
+    }
+
     case "focus": {
       const target = state.windows.find((w) => w.id === action.id);
       if (!target) return state;
@@ -368,14 +379,27 @@ export function reduce(state: WMState, action: WMAction): WMState {
 
     case "viewport": {
       // A resize (or rotation) must never strand a window off screen.
+      // Phone-sized viewports show every window full screen; the mode they
+      // replace is remembered and comes back when the viewport widens.
       const compact = isCompact(action.vp);
       return {
         ...state,
-        windows: state.windows.map((w) => ({
-          ...w,
-          rect: w.centered ? w.rect : clampRect(w.rect, action.vp),
-          mode: compact && !w.centered ? "maximized" : w.mode,
-        })),
+        windows: state.windows.map((w) => {
+          if (w.centered) return w;
+          // On a phone every window is drawn full screen, so its floating
+          // rect is left as it was: widening the viewport brings back the
+          // window's real size, clamped to the new screen.
+          if (compact) {
+            if (w.mode === "maximized") return w;
+            return { ...w, mode: "maximized", beforeCompact: w.beforeCompact ?? w.mode };
+          }
+          const rect = clampRect(w.rect, action.vp);
+          if (w.beforeCompact) {
+            const { beforeCompact, ...rest } = w;
+            return { ...rest, rect, mode: beforeCompact };
+          }
+          return { ...w, rect };
+        }),
       };
     }
 

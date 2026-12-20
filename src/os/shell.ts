@@ -8,16 +8,23 @@
  * for the Terminal app to carry out. No DOM, no React.
  *
  * Built-ins cover the file system (ls, cd, pwd, cat, tree, touch, mkdir, rm,
- * echo with `>` / `>>`, edit, open) and the system (help, clear, history,
- * whoami, hostname, uname, date, neofetch, exit). Anything else goes to the
- * portfolio's original command registry (`lib/commands.ts`: projects,
- * skills, ssh neurograsp, the easter eggs…), injected as `fallback`, whose
- * page navigations become app launches here.
+ * mv, cp, echo, edit, open, df), text filters (grep, wc, head, tail, sort) and
+ * the system (help, clear, history, reset, whoami, hostname, uname, date,
+ * neofetch, true, false, exit). Anything else goes to the portfolio's
+ * original command registry (`lib/commands.ts`: projects, skills,
+ * ssh neurograsp, the easter eggs…), injected as `fallback`, whose page
+ * navigations become app launches here.
+ *
+ * Command lines are parsed, never evaluated: `parse` turns the input into
+ * a list of pipelines joined by `;`, `&&` and `||`, each pipeline a list of
+ * commands joined by `|`, each command an argument vector with an optional
+ * `>` / `>>` redirection. Only names in BUILTINS (or the frozen legacy
+ * registry) can run. See docs/karim-os/04-batch-b1.md for the syntax.
  */
 import type { AppId } from "./apps";
 import { LOGO_BLOCK } from "./logo.ts";
 import { appForPath, type AppTarget } from "./routes.ts";
-import { HOME, VFS, basename, displayPath, resolvePath, type VNode } from "./vfs.ts";
+import { FS_LIMITS, HOME, VFS, basename, displayPath, resolvePath, type VNode } from "./vfs.ts";
 
 export type Tone = "default" | "muted" | "green" | "cyan" | "purple" | "yellow" | "error";
 
@@ -30,10 +37,19 @@ export interface Line {
   external?: string;
 }
 
+/** An app launch requested by a command, in the order the commands ran. */
+export type Launch = { open: AppTarget } | { edit: string };
+
+/** Stored data a command asked to clear (`reset`, `history -c`). */
+export type ResetScope = "files" | "desktop" | "history" | "all";
+
 export interface Effects {
   open?: AppTarget;
   /** Opens a VFS path in the Text Editor. */
   edit?: string;
+  /** Every launch of a command line, in order (`open` / `edit` are the last). */
+  launches?: Launch[];
+  reset?: ResetScope;
   openUrl?: string;
   clear?: boolean;
   /** Close this terminal window. */
@@ -46,6 +62,8 @@ export interface Effects {
 export interface ShellResult extends Effects {
   lines: Line[];
   cwd: string;
+  /** Exit status of the last command that ran (0 = success). */
+  status: number;
 }
 
 /** Shape of the legacy registry's result (`lib/commands.ts`). */
@@ -74,11 +92,17 @@ export interface ShellEnv {
   /** Terminal size in columns, for `ls` and `neofetch`. */
   columns?: number;
   now?: Date;
+  /** Status of the previous command line, for `$?`. */
+  lastStatus?: number;
 }
 
 /* ── parsing ─────────────────────────────────────────────────────────────── */
 
-/** Splits on whitespace, honouring single and double quotes and `\` escapes. */
+/** Stands in for an unquoted / double-quoted `$?` until execution. */
+const STATUS_MARK = "\u0001";
+
+/** Splits on whitespace, honouring single and double quotes and `\` escapes.
+ *  Operators are not recognised here (see `parse`). */
 export function tokenize(input: string): string[] {
   const out: string[] = [];
   let cur = "";
@@ -111,6 +135,142 @@ export function tokenize(input: string): string[] {
   return out;
 }
 
+export type ChainOp = ";" | "&&" | "||";
+type Token = { kind: "word"; text: string; start: number; end: number } | { kind: "op"; op: ChainOp | "|" | ">" | ">>"; start: number };
+
+export interface Command {
+  argv: string[];
+  redirect?: { op: ">" | ">>"; target: string };
+  /** The command's own source text (no redirection), for the legacy registry. */
+  src: string;
+}
+
+export interface Pipeline {
+  commands: Command[];
+}
+
+/** `op` joins this pipeline to the previous one (null for the first). */
+export type Chain = { op: ChainOp | null; pipeline: Pipeline }[];
+
+export class ShellSyntaxError extends Error {}
+
+/** Upper bounds that keep a single line cheap to run. */
+export const LIMITS = { commands: 32, pipeBytes: 256 * 1024 };
+
+function lex(input: string): Token[] {
+  const tokens: Token[] = [];
+  let cur = "";
+  let has = false;
+  let start = 0;
+  let quote: '"' | "'" | null = null;
+  const flush = (end: number) => {
+    if (has) tokens.push({ kind: "word", text: cur, start, end });
+    cur = "";
+    has = false;
+  };
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      else if (ch === "\\" && quote === '"' && i + 1 < input.length) cur += input[++i];
+      else if (ch === "$" && input[i + 1] === "?" && quote === '"') {
+        cur += STATUS_MARK;
+        i++;
+      } else cur += ch;
+      continue;
+    }
+    const begin = () => {
+      if (!has) start = i;
+      has = true;
+    };
+    if (ch === '"' || ch === "'") {
+      begin();
+      quote = ch;
+    } else if (ch === "\\" && i + 1 < input.length) {
+      begin();
+      cur += input[++i];
+    } else if (/\s/.test(ch)) {
+      flush(i);
+    } else if (ch === ";" || ch === "|" || ch === "&" || ch === ">") {
+      flush(i);
+      const two = input.slice(i, i + 2);
+      if (two === "&&" || two === "||" || two === ">>") {
+        tokens.push({ kind: "op", op: two, start: i });
+        i++;
+      } else if (ch === "&") {
+        throw new ShellSyntaxError("background jobs (&) are not supported");
+      } else {
+        tokens.push({ kind: "op", op: ch as ";" | "|" | ">", start: i });
+      }
+    } else if (ch === "$" && input[i + 1] === "?") {
+      begin();
+      cur += STATUS_MARK;
+      i++;
+    } else {
+      begin();
+      cur += ch;
+    }
+  }
+  if (quote) throw new ShellSyntaxError(`unexpected end of input (unclosed ${quote})`);
+  flush(input.length);
+  return tokens;
+}
+
+/**
+ * Parses one command line into a chain of pipelines. Throws
+ * `ShellSyntaxError` for malformed input (a dangling operator, an empty
+ * command, a redirection without a target, an unclosed quote).
+ */
+export function parse(input: string): Chain {
+  const tokens = lex(input);
+  const chain: Chain = [];
+  let op: ChainOp | null = null;
+  let pipeline: Command[] = [];
+  let words: Token[] = [];
+  let redirect: Command["redirect"];
+  const near = (t?: Token) => (t ? (t.kind === "op" ? t.op : t.text) : "newline");
+
+  const endCommand = (at: Token | undefined) => {
+    if (!words.length) throw new ShellSyntaxError(`syntax error near unexpected token \`${near(at)}'`);
+    const first = words[0] as Extract<Token, { kind: "word" }>;
+    const last = words[words.length - 1] as Extract<Token, { kind: "word" }>;
+    pipeline.push({
+      argv: words.map((w) => (w as Extract<Token, { kind: "word" }>).text),
+      redirect,
+      src: input.slice(first.start, last.end),
+    });
+    words = [];
+    redirect = undefined;
+  };
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.kind === "word") {
+      words.push(t);
+      continue;
+    }
+    if (t.op === ">" || t.op === ">>") {
+      const target = tokens[i + 1];
+      if (!target || target.kind !== "word") throw new ShellSyntaxError(`syntax error near unexpected token \`${near(target)}'`);
+      redirect = { op: t.op, target: target.text };
+      i++;
+      continue;
+    }
+    endCommand(t);
+    if (t.op === "|") continue;
+    chain.push({ op, pipeline: { commands: pipeline } });
+    pipeline = [];
+    op = t.op;
+  }
+  if (words.length || redirect) endCommand(undefined);
+  else if (pipeline.length) throw new ShellSyntaxError("syntax error near unexpected token `newline'");
+  else if (op && op !== ";") throw new ShellSyntaxError("syntax error near unexpected token `newline'");
+  if (pipeline.length) chain.push({ op, pipeline: { commands: pipeline } });
+  const count = chain.reduce((n, c) => n + c.pipeline.commands.length, 0);
+  if (count > LIMITS.commands) throw new ShellSyntaxError(`too many commands in one line (limit ${LIMITS.commands})`);
+  return chain;
+}
+
 function flags(args: string[]): { flags: Set<string>; rest: string[] } {
   const f = new Set<string>();
   const rest: string[] = [];
@@ -125,7 +285,47 @@ const err = (text: string): Line => ({ text, tone: "error" });
 
 /* ── built-ins ───────────────────────────────────────────────────────────── */
 
-type Builtin = (args: string[], env: ShellEnv, raw: string) => Omit<ShellResult, "cwd"> & { cwd?: string };
+interface Io {
+  /** Text piped in from the previous command, if any. */
+  stdin?: string;
+  /** False when output goes to a pipe or a file (ls prints one per line). */
+  tty: boolean;
+}
+
+type BuiltinOut = Omit<ShellResult, "cwd" | "status"> & { cwd?: string; status?: number };
+type Builtin = (args: string[], env: ShellEnv, io: Io) => BuiltinOut;
+
+/** Text of stdin, or of the named files, for the filters. */
+function inputOf(name: string, files: string[], env: ShellEnv, io: Io): { text?: string; errors: Line[] } {
+  if (!files.length) return io.stdin !== undefined ? { text: io.stdin, errors: [] } : { errors: [err(`${name}: no input (pipe text into it or name a file)`)] };
+  const errors: Line[] = [];
+  const parts: string[] = [];
+  for (const f of files) {
+    const node = env.vfs.get(resolvePath(f, env.cwd));
+    if (!node) errors.push(err(`${name}: ${f}: No such file or directory`));
+    else if (node.kind === "dir") errors.push(err(`${name}: ${f}: Is a directory`));
+    else parts.push(node.content.replace(/\n$/, ""));
+  }
+  return { text: parts.length ? parts.join("\n") : undefined, errors };
+}
+
+const toLines = (text: string): Line[] => (text === "" ? [] : text.split("\n").map((t) => ({ text: t })));
+
+/** `-n 5` or `-5` → 5. */
+function countArg(args: string[], fallback = 10): { n: number; rest: string[]; bad?: string } {
+  const rest: string[] = [];
+  let n = fallback;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "-n") {
+      const v = Number(args[++i]);
+      if (!Number.isInteger(v) || v < 0) return { n, rest, bad: args[i] ?? "" };
+      n = v;
+    } else if (/^-\d+$/.test(a)) n = Number(a.slice(1));
+    else rest.push(a);
+  }
+  return { n, rest };
+}
 
 const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
   help: {
@@ -138,6 +338,7 @@ const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
           .filter(([, b]) => b.help)
           .map(([name, b]) => ({ text: `  ${name.padEnd(10)} ${b.help}` })),
         { text: "" },
+        { text: "Chain with ;  &&  ||   pipe with |   redirect with > and >>   last status: $?", tone: "muted" },
         { text: "Portfolio commands still work too: projects, skills, experience, contact,", tone: "muted" },
         { text: "resume, ssh neurograsp … and a few you will have to find.", tone: "muted" },
       ],
@@ -156,7 +357,7 @@ const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
   },
   ls: {
     help: "list files (-a hidden, -l long)",
-    run: (args, env) => {
+    run: (args, env, io) => {
       const { flags: f, rest } = flags(args);
       const targets = rest.length ? rest : ["."];
       const lines: Line[] = [];
@@ -175,6 +376,8 @@ const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
             const size = e.kind === "file" ? String(e.content.length) : String(e.children.size);
             lines.push({ text: `${perm}  karim  ${size.padStart(6)}  ${e.name}${e.kind === "dir" ? "/" : ""}`, tone: e.kind === "dir" ? "cyan" : "default" });
           }
+        } else if (!io.tty) {
+          lines.push(...entries.map((e) => ({ text: e.name })));
         } else {
           lines.push(...columns(entries.map((e) => e.name + (e.kind === "dir" ? "/" : "")), env.columns ?? 72));
         }
@@ -208,9 +411,12 @@ const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
     },
   },
   cat: {
-    help: "print files",
-    run: (args, env) => {
-      if (!args.length) return { lines: [err("cat: missing file operand")] };
+    help: "print files (or piped text)",
+    run: (args, env, io) => {
+      if (!args.length) {
+        if (io.stdin === undefined) return { lines: [err("cat: missing file operand")] };
+        return { lines: toLines(io.stdin) };
+      }
       const lines: Line[] = [];
       for (const a of args) {
         const node = env.vfs.get(resolvePath(a, env.cwd));
@@ -222,19 +428,78 @@ const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
     },
   },
   echo: {
-    help: "print text (> file, >> append)",
-    run: (_args, env, raw) => {
-      const m = /^\s*echo\b(.*?)(?:\s*(>>?)\s*(\S+))?\s*$/.exec(raw);
-      const text = tokenize(m?.[1] ?? "").join(" ");
-      if (m?.[2]) {
-        const abs = resolvePath(m[3], env.cwd);
-        const prev = env.vfs.get(abs);
-        if (prev?.kind === "dir") return { lines: [err(`echo: ${m[3]}: Is a directory`)] };
-        const content = (m[2] === ">>" && prev?.kind === "file" ? prev.content : "") + text + "\n";
-        const r = env.vfs.write(abs, content);
-        return { lines: r.ok ? [] : [err(`echo: ${r.error}`)] };
+    help: "print text",
+    run: (args) => ({ lines: [{ text: args.join(" ") }] }),
+  },
+  grep: {
+    help: "print matching lines (-i -v -n -c -F)",
+    run: (args, env, io) => {
+      const { flags: f, rest } = flags(args);
+      const [pattern, ...files] = rest;
+      if (pattern === undefined) return { lines: [err("grep: missing pattern")], status: 2 };
+      const { text, errors } = inputOf("grep", files, env, io);
+      if (text === undefined) return { lines: errors, status: 2 };
+      let test: (s: string) => boolean;
+      const ci = f.has("i");
+      try {
+        if (f.has("F")) throw new Error("fixed");
+        const re = new RegExp(pattern, ci ? "i" : "");
+        test = (s) => re.test(s);
+      } catch {
+        const needle = ci ? pattern.toLowerCase() : pattern;
+        test = (s) => (ci ? s.toLowerCase() : s).includes(needle);
       }
-      return { lines: [{ text }] };
+      const hits: Line[] = [];
+      text.split("\n").forEach((l, i) => {
+        if (test(l) !== f.has("v")) hits.push({ text: f.has("n") ? `${i + 1}:${l}` : l });
+      });
+      const out = f.has("c") ? [{ text: String(hits.length) }] : hits;
+      return { lines: [...errors, ...out], status: errors.length ? 2 : hits.length ? 0 : 1 };
+    },
+  },
+  wc: {
+    help: "count lines, words, characters (-l -w -c)",
+    run: (args, env, io) => {
+      const { flags: f, rest } = flags(args);
+      const { text, errors } = inputOf("wc", rest, env, io);
+      if (text === undefined) return { lines: errors, status: 1 };
+      const l = text === "" ? 0 : text.split("\n").length;
+      const w = text.split(/\s+/).filter(Boolean).length;
+      const c = text.length + (text === "" ? 0 : 1);
+      const pick = f.size ? [f.has("l") && l, f.has("w") && w, f.has("c") && c].filter((v) => v !== false) : [l, w, c];
+      return { lines: [...errors, { text: pick.map((v) => String(v).padStart(pick.length > 1 ? 7 : 0)).join(" ").trim() }] };
+    },
+  },
+  head: {
+    help: "first lines (-n N)",
+    run: (args, env, io) => {
+      const { n, rest, bad } = countArg(args);
+      if (bad !== undefined) return { lines: [err(`head: invalid number of lines: '${bad}'`)], status: 2 };
+      const { text, errors } = inputOf("head", rest, env, io);
+      if (text === undefined) return { lines: errors, status: 1 };
+      return { lines: [...errors, ...toLines(text).slice(0, n)] };
+    },
+  },
+  tail: {
+    help: "last lines (-n N)",
+    run: (args, env, io) => {
+      const { n, rest, bad } = countArg(args);
+      if (bad !== undefined) return { lines: [err(`tail: invalid number of lines: '${bad}'`)], status: 2 };
+      const { text, errors } = inputOf("tail", rest, env, io);
+      if (text === undefined) return { lines: errors, status: 1 };
+      const all = toLines(text);
+      return { lines: [...errors, ...(n ? all.slice(-n) : [])] };
+    },
+  },
+  sort: {
+    help: "sort lines (-r reverse)",
+    run: (args, env, io) => {
+      const { flags: f, rest } = flags(args);
+      const { text, errors } = inputOf("sort", rest, env, io);
+      if (text === undefined) return { lines: errors, status: 1 };
+      const sorted = toLines(text).sort((a, b) => a.text.localeCompare(b.text));
+      if (f.has("r")) sorted.reverse();
+      return { lines: [...errors, ...sorted] };
     },
   },
   touch: {
@@ -251,12 +516,15 @@ const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
     },
   },
   mkdir: {
-    help: "create a directory",
+    help: "create a directory (-p with parents)",
     run: (args, env) => {
-      if (!args.length) return { lines: [err("mkdir: missing operand")] };
+      const { flags: f, rest } = flags(args);
+      if (!rest.length) return { lines: [err("mkdir: missing operand")] };
       const lines: Line[] = [];
-      for (const a of args) {
-        const r = env.vfs.mkdir(resolvePath(a, env.cwd));
+      for (const a of rest) {
+        const abs = resolvePath(a, env.cwd);
+        if (f.has("p") && env.vfs.get(abs)?.kind === "dir") continue;
+        const r = env.vfs.mkdir(abs, f.has("p"));
         if (!r.ok) lines.push(err(`mkdir: ${r.error}`));
       }
       return { lines };
@@ -273,6 +541,50 @@ const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
         if (!r.ok) lines.push(err(`rm: ${r.error}`));
       }
       return { lines };
+    },
+  },
+  mv: {
+    help: "rename or move your files",
+    run: (args, env) => {
+      if (args.length < 2) return { lines: [err("mv: missing destination operand")] };
+      const dst = resolvePath(args[args.length - 1], env.cwd);
+      const srcs = args.slice(0, -1);
+      if (srcs.length > 1 && env.vfs.get(dst)?.kind !== "dir") return { lines: [err(`mv: target '${args[args.length - 1]}' is not a directory`)] };
+      const lines: Line[] = [];
+      for (const s of srcs) {
+        const r = env.vfs.move(resolvePath(s, env.cwd), dst);
+        if (!r.ok) lines.push(err(`mv: ${r.error}`));
+      }
+      return { lines };
+    },
+  },
+  cp: {
+    help: "copy files (-r for directories)",
+    run: (args, env) => {
+      const { flags: f, rest } = flags(args);
+      if (rest.length < 2) return { lines: [err("cp: missing destination operand")] };
+      const dst = resolvePath(rest[rest.length - 1], env.cwd);
+      const srcs = rest.slice(0, -1);
+      if (srcs.length > 1 && env.vfs.get(dst)?.kind !== "dir") return { lines: [err(`cp: target '${rest[rest.length - 1]}' is not a directory`)] };
+      const lines: Line[] = [];
+      for (const s of srcs) {
+        const r = env.vfs.copy(resolvePath(s, env.cwd), dst, f.has("r") || f.has("R"));
+        if (!r.ok) lines.push(err(`cp: ${r.error}`));
+      }
+      return { lines };
+    },
+  },
+  df: {
+    help: "space used by your files",
+    run: (_a, env) => {
+      const u = env.vfs.usage();
+      const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
+      return {
+        lines: [
+          { text: `your files: ${kb(u.bytes)} of ${kb(FS_LIMITS.total)} · ${u.entries} of ${FS_LIMITS.entries} entries` },
+          { text: "Kept in this browser (when it allows storage). `reset files` restores the original tree.", tone: "muted" },
+        ],
+      };
     },
   },
   edit: {
@@ -308,9 +620,37 @@ const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
   },
   clear: { help: "clear the screen", run: () => ({ lines: [], clear: true }) },
   history: {
-    help: "show previous commands",
-    run: (_a, env) => ({ lines: env.history.map((h, i) => ({ text: `${String(i + 1).padStart(4)}  ${h}` })) }),
+    help: "show previous commands (-c clears)",
+    run: (args, env) => {
+      if (args.includes("-c")) return { lines: [], reset: "history" };
+      return { lines: env.history.map((h, i) => ({ text: `${String(i + 1).padStart(4)}  ${h}` })) };
+    },
   },
+  reset: {
+    help: "restore defaults: reset files | desktop | history | all",
+    run: (args, env) => {
+      const scope = args[0] as ResetScope | undefined;
+      if (scope && ["files", "desktop", "history", "all"].includes(scope)) {
+        // The file system resets at once, so later commands on the same line
+        // see the original tree; the host clears storage and the rest.
+        if (scope === "files" || scope === "all") env.vfs.reset();
+        const what = { files: "the original file tree", desktop: "the default desktop", history: "an empty history", all: "a fresh session" }[scope];
+        return { lines: [{ text: `reset: restored ${what}.`, tone: "muted" }], reset: scope };
+      }
+      return {
+        lines: [
+          { text: "usage: reset files | desktop | history | all", tone: "muted" },
+          { text: "  files    remove your files and edits (the portfolio's own files stay)", tone: "muted" },
+          { text: "  desktop  forget saved windows and workspaces", tone: "muted" },
+          { text: "  history  forget terminal history", tone: "muted" },
+          { text: "  all      all of the above", tone: "muted" },
+        ],
+        status: scope ? 2 : 0,
+      };
+    },
+  },
+  true: { run: () => ({ lines: [], status: 0 }) },
+  false: { run: () => ({ lines: [], status: 1 }) },
   whoami: { run: (_a, env) => ({ lines: [{ text: env.user ?? "karim" }] }) },
   hostname: { run: (_a, env) => ({ lines: [{ text: env.host ?? "portfolio" }] }) },
   uname: {
@@ -386,32 +726,130 @@ function neofetch(env: ShellEnv): Line[] {
 
 /* ── execution ───────────────────────────────────────────────────────────── */
 
-export function execute(input: string, env: ShellEnv): ShellResult {
-  const raw = input.trim();
-  const cwd = env.cwd;
-  if (!raw) return { lines: [], cwd };
+const isError = (l: Line) => l.tone === "error";
 
-  // A remote session (ssh neurograsp) owns the input until it exits.
-  if (env.session && env.fallback) return fromFallback(env.fallback(raw, ctx(env)), cwd);
-
-  const [cmd, ...args] = tokenize(raw);
-  const builtin = BUILTINS[cmd];
+/** Runs one simple command. `src` is its source text for the legacy registry. */
+function runCommand(cmd: Command, env: ShellEnv, io: Io): BuiltinOut {
+  const status = String(env.lastStatus ?? 0);
+  const argv = cmd.argv.map((a) => a.split(STATUS_MARK).join(status));
+  const src = cmd.src.split(STATUS_MARK).join(status).replace(/\$\?/g, status);
+  const [name, ...args] = argv;
+  const builtin = Object.prototype.hasOwnProperty.call(BUILTINS, name) ? BUILTINS[name] : undefined;
   // `cd <project-slug>` and similar legacy forms fall through when the path
   // does not exist in the file system.
-  if (builtin && !(cmd === "cd" && args[0] && !env.vfs.get(resolvePath(args[0], cwd)) && env.fallback)) {
-    const r = builtin.run(args, env, raw);
-    return { ...r, cwd: r.cwd ?? cwd };
+  if (builtin && !(name === "cd" && args[0] && !env.vfs.get(resolvePath(args[0], env.cwd)) && env.fallback)) {
+    return builtin.run(args, env, io);
   }
-  if (env.fallback) return fromFallback(env.fallback(raw, ctx(env)), cwd);
-  return { lines: [err(`ksh: ${cmd}: command not found`), { text: "Try 'help'.", tone: "muted" }], cwd };
+  if (env.fallback) {
+    const r = fromFallback(env.fallback(src, ctx(env)), env.cwd);
+    const notFound = r.lines.some((l) => /command not found/.test(l.text));
+    return { ...r, status: notFound ? 127 : r.lines.some(isError) ? 1 : 0 };
+  }
+  return { lines: [err(`ksh: ${name}: command not found`), { text: "Try 'help'.", tone: "muted" }], status: 127 };
+}
+
+/** Writes a command's standard output to a file (`>` / `>>`). */
+function redirectTo(target: string, op: ">" | ">>", out: Line[], env: ShellEnv): Line[] {
+  const abs = resolvePath(target, env.cwd);
+  const prev = env.vfs.get(abs);
+  if (prev?.kind === "dir") return [err(`ksh: ${target}: Is a directory`)];
+  const body = out.map((l) => l.text).join("\n");
+  const content = (op === ">>" && prev?.kind === "file" ? prev.content : "") + (out.length ? body + "\n" : "");
+  const r = env.vfs.write(abs, content);
+  return r.ok ? [] : [err(`ksh: ${r.error}`)];
+}
+
+function runPipeline(p: Pipeline, env: ShellEnv): BuiltinOut & { status: number } {
+  let stdin: string | undefined;
+  const stderr: Line[] = [];
+  let last: BuiltinOut & { status: number } = { lines: [], status: 0 };
+  p.commands.forEach((cmd, i) => {
+    const final = i === p.commands.length - 1;
+    const r = runCommand(cmd, env, { stdin, tty: final && !cmd.redirect });
+    const status = r.status ?? (r.lines.some(isError) ? 1 : 0);
+    const errs = r.lines.filter(isError);
+    const out = r.lines.filter((l) => !isError(l));
+    const redirectErrs = cmd.redirect ? redirectTo(cmd.redirect.target, cmd.redirect.op, out, env) : [];
+    if (final) {
+      last = {
+        ...r,
+        lines: [...stderr, ...(cmd.redirect ? [...errs, ...redirectErrs] : r.lines)],
+        status: redirectErrs.length ? 1 : status,
+      };
+    } else {
+      stderr.push(...errs, ...redirectErrs);
+      const text = cmd.redirect ? "" : out.map((l) => l.text).join("\n");
+      stdin = text.length > LIMITS.pipeBytes ? text.slice(0, LIMITS.pipeBytes) : text;
+    }
+  });
+  return last;
+}
+
+export function execute(input: string, env: ShellEnv): ShellResult {
+  const raw = input.trim();
+  const startCwd = env.cwd;
+  if (!raw) return { lines: [], cwd: startCwd, status: env.lastStatus ?? 0 };
+
+  // A remote session (ssh neurograsp) owns the input until it exits.
+  if (env.session && env.fallback) return { ...fromFallback(env.fallback(raw, ctx(env)), startCwd), status: 0 };
+
+  let chain: Chain;
+  try {
+    chain = parse(raw);
+  } catch (e) {
+    if (e instanceof ShellSyntaxError) return { lines: [err(`ksh: ${e.message}`)], cwd: startCwd, status: 2 };
+    throw e;
+  }
+
+  const result: ShellResult = { lines: [], cwd: startCwd, status: env.lastStatus ?? 0 };
+  const launches: Launch[] = [];
+  let cur: ShellEnv = { ...env };
+  for (const { op, pipeline } of chain) {
+    if (op === "&&" && result.status !== 0) continue;
+    if (op === "||" && result.status === 0) continue;
+    const r = runPipeline(pipeline, cur);
+    if (r.clear) {
+      result.lines = [];
+      result.clear = true;
+    }
+    result.lines.push(...r.lines);
+    result.status = r.status;
+    // A pipeline's cd only counts when it is a single command (as in Bash,
+    // where each pipe stage runs in a subshell).
+    if (r.cwd && pipeline.commands.length === 1) result.cwd = r.cwd;
+    if (r.open) {
+      result.open = r.open;
+      launches.push({ open: r.open });
+    }
+    if (r.edit) {
+      result.edit = r.edit;
+      launches.push({ edit: r.edit });
+    }
+    if (r.openUrl) result.openUrl = r.openUrl;
+    if (r.frames) result.frames = r.frames;
+    if (r.reset) result.reset = result.reset && result.reset !== r.reset ? "all" : r.reset;
+    if (r.exitSession) result.exitSession = true;
+    cur = { ...cur, cwd: result.cwd, lastStatus: result.status };
+    if (r.close) {
+      result.close = true;
+      break;
+    }
+    if (r.enterSession) {
+      // The remote session owns everything typed after this point.
+      result.enterSession = r.enterSession;
+      break;
+    }
+  }
+  if (launches.length) result.launches = launches;
+  return result;
 }
 
 function ctx(env: ShellEnv) {
   return { history: [...env.history], cwd: displayPath(env.cwd), session: env.session ?? null };
 }
 
-function fromFallback(r: FallbackResult, cwd: string): ShellResult {
-  const out: ShellResult = {
+function fromFallback(r: FallbackResult, cwd: string): Omit<ShellResult, "status"> {
+  const out: Omit<ShellResult, "status"> = {
     lines: r.lines.map((l) => ({ ...l, text: l.text.replace(/^bash: /, "ksh: ") })),
     cwd,
     clear: r.clear,
@@ -430,15 +868,16 @@ function fromFallback(r: FallbackResult, cwd: string): ShellResult {
 /* ── completion ──────────────────────────────────────────────────────────── */
 
 /**
- * Tab completion for the last word: commands in first position, paths
- * otherwise. Returns the completed input and, when ambiguous, the options.
+ * Tab completion for the last word: commands in first position (or after
+ * `;`, `|`, `&&`, `||`), paths otherwise. Returns the completed input and,
+ * when ambiguous, the options.
  */
 export function complete(input: string, env: Pick<ShellEnv, "vfs" | "cwd">, extraCommands: readonly string[] = []): { input: string; options: string[] } {
   const m = /^(.*?)(\S*)$/.exec(input)!;
   const head = m[1];
   const word = m[2];
   let options: string[];
-  if (!head.trim()) {
+  if (!head.trim() || /(;|\||&&)\s*$/.test(head)) {
     options = [...new Set([...builtinNames, ...extraCommands])].filter((c) => c.startsWith(word)).sort();
   } else {
     const slash = word.lastIndexOf("/");
