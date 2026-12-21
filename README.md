@@ -25,7 +25,8 @@ Tailwind CSS 4 · three.js · [ascii.rest](https://www.npmjs.com/package/ascii.r
 | **Experience** | A Career Explorer: career history on the left (keyboard-navigable, selection remembered) and the selected position's profile on the right, with related projects opening their case studies. On narrow windows it becomes master–detail. |
 | **Education** | An academic motherboard: Birzeit University as the CPU powering four discipline modules (a subtle electrical pulse along the traces), a `~/education` file navigator, certifications, current training and the graduation project. |
 | **Skills** | An engineering knowledge matrix: periodic-table tiles by discipline, a searchable package manager, a skill map of projects, roles and coursework, and a conceptual stack view, all from one skills record per technology. |
-| **About · Contact · Resume** | The portfolio sections, rendered from `src/data/`. |
+| **Contact** | A connection interface: a decorative radar around the crane logo and four channels (Email, LinkedIn, GitHub, Contact Card), each opening its own small window: an email draft for the visitor's mail app, profile links, and a downloadable vCard. |
+| **About · Resume** | The portfolio sections, rendered from `src/data/`. |
 | **Files · Text Editor · Terminal** | One virtual file system shared by all three. The terminal supports pipes, `;` `&&` `\|\|`, `>` `>>`, and `grep` `wc` `head` `tail` `sort`. It never evaluates code and never touches the real machine. |
 | **Games** | Snake and Mines. |
 | **Wallpaper** | A different animated ASCII landscape on each workspace. It pauses behind maximised windows and in hidden tabs, and honours reduced motion. |

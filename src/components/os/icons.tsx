@@ -52,6 +52,10 @@ type Glyph =
   | "sliders"
   | "calendar"
   | "pin"
+  | "linkedin"
+  | "idcard"
+  | "clock"
+  | "arrow"
   | "nodes"
   | "award";
 
@@ -334,6 +338,27 @@ const paths: Record<Glyph, React.ReactNode> = {
       <path d="M8.6 13.4L7 21l5-2.6 5 2.6-1.6-7.6" />
     </>
   ),
+  channel: (
+    <>
+      <path d="M3 6h18v12H3z" />
+      <path d="M3 6l9 7 9-7" />
+    </>
+  ),
+  linkedin: <path d="M6 10.5V18M6 6.5v.01M10 18v-7.5M10 14a3.5 3.5 0 0 1 7 0v4" />,
+  idcard: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="1.5" />
+      <circle cx="9" cy="10.5" r="2" />
+      <path d="M5.8 16c.5-1.8 1.7-2.7 3.2-2.7s2.7.9 3.2 2.7M14.5 9.5H18M14.5 12.5H18M14.5 15.5H17" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  arrow: <path d="M7 17L17 7M9 7h8v8" />,
   pin: (
     <>
       <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />

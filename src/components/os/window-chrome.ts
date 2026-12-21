@@ -1,5 +1,6 @@
 import { academicDisciplines } from "@/data/education";
 import { disciplineById } from "@/data/engineering";
+import { channelById } from "@/os/contact-model";
 import { parseAcademicArg } from "@/os/education-model";
 import { projectPath } from "@/os/project-explorer";
 import { apps, type AppAccent, type AppId } from "@/os/apps";
@@ -38,6 +39,11 @@ export function windowChrome(app: string, arg?: string): WindowChrome {
     if (a?.kind === "training") return { icon: "book", accent: "cyan", path: "~/education/training", frame: "cyan" };
     if (a?.kind === "dir") return { icon: "folder", accent: "green", path: `~/education/${a.id}`, frame: "green" };
     return { icon: "education", accent: "green", path: "~/education/birzeit-university", frame: "green" };
+  }
+  if (app === "channel") {
+    const c = channelById(arg);
+    const icon: Glyph = c?.id === "linkedin" ? "linkedin" : c?.id === "github" ? "github" : c?.id === "card" ? "idcard" : "contact";
+    return { icon, accent: c?.accent ?? "green", path: c?.path ?? "~/contact", frame: c?.accent ?? "green" };
   }
   if (app === "project") {
     return { icon: "project", accent: "green", path: arg ? projectPath(arg) : "~/projects", frame: "green" };

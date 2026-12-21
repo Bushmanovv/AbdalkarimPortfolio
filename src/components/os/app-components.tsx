@@ -19,7 +19,8 @@ const loaders = {
   terminal: () => import("./apps/TerminalApp"),
   home: () => import("./apps/FilesApp"),
   editor: () => import("./apps/EditorApp"),
-  sections: () => import("./apps/SectionApps"),
+  contact: () => import("./apps/contact/ContactApp"),
+  channel: () => import("./apps/contact/ChannelDetail"),
   about: () => import("./apps/about/AboutApp").then((m) => ({ default: m.AboutApp })),
   engineering: () => import("./apps/about/EngineeringDetail"),
   project: () => import("./apps/projects/ProjectWindow"),
@@ -45,12 +46,11 @@ const GamesApp = lazy(loaders.games);
 const SnakeApp = lazy(loaders.snake);
 const MinesApp = lazy(loaders.mines);
 const ProjectsApp = lazy(loaders.projects);
-const section = (name: "ContactApp") =>
-  lazy(() => loaders.sections().then((m) => ({ default: m[name] })));
 const AboutApp = lazy(loaders.about);
 const EngineeringDetail = lazy(loaders.engineering);
 const ProjectWindow = lazy(loaders.project);
-const ContactApp = section("ContactApp");
+const ContactApp = lazy(loaders.contact);
+const ChannelDetail = lazy(loaders.channel);
 const EducationApp = lazy(loaders.education);
 const AcademicDetail = lazy(loaders.academic);
 const ExperienceApp = lazy(loaders.experience);
@@ -86,6 +86,8 @@ function body(app: AppId) {
       return <SnakeApp />;
     case "mines":
       return <MinesApp />;
+    case "channel":
+      return <ChannelDetail />;
     case "academic":
       return <AcademicDetail />;
     case "engineering":

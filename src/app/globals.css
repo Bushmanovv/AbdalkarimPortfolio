@@ -952,3 +952,79 @@ button.sk-tag:hover { border-color: var(--c, var(--color-term-green)); color: va
 }
 /* Review mode only: records awaiting confirmation. */
 .sk-tile[data-review] { border-style: dashed; }
+
+/* ───────────────────────── Contact: connection interface ── */
+/* Radar: one sweep every 10 s with a fading trail, signal points that
+   light as it passes, a breathing core and an occasional outward wave.
+   CSS only; paused with the window, off under reduced motion. */
+.ct-sweep { transform-origin: 240px 220px; animation: ct-sweep 10s linear infinite; }
+@keyframes ct-sweep { to { transform: rotate(360deg); } }
+.ct-signal {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.28;
+  animation: ct-blip 10s linear infinite;
+}
+@keyframes ct-blip {
+  0% { opacity: 1; transform: scale(1.7); }
+  14% { opacity: 0.28; transform: scale(1); }
+  100% { opacity: 0.28; transform: scale(1); }
+}
+.ct-breathe { animation: ct-breathe 6s ease-in-out infinite alternate; }
+@keyframes ct-breathe { from { opacity: 0.45; } to { opacity: 0.9; } }
+.ct-wave { transform-origin: 240px 220px; opacity: 0; animation: ct-wave 9s ease-out infinite; }
+@keyframes ct-wave {
+  0% { transform: scale(0.32); opacity: 0; }
+  5% { opacity: 0.32; }
+  46% { transform: scale(1.03); opacity: 0; }
+  100% { transform: scale(1.03); opacity: 0; }
+}
+.ct-paused * { animation-play-state: paused !important; }
+
+/* Channel tiles: chamfered edge + face, restrained glow. */
+.ct-tile {
+  --chamfer: 15px;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 22%, transparent));
+  transition: filter 0.2s ease;
+}
+.ct-tile:hover, .ct-tile:focus-visible, .ct-tile[data-on] {
+  filter: drop-shadow(0 0 11px color-mix(in srgb, var(--c) 42%, transparent));
+}
+.ct-tile:focus-visible { outline: 2px dashed var(--c); outline-offset: 4px; }
+.ct-cut {
+  clip-path: polygon(var(--chamfer) 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%, var(--chamfer) 100%, 0 calc(100% - var(--chamfer)), 0 var(--chamfer));
+}
+.ct-edge { background: color-mix(in srgb, var(--c) 72%, transparent); transition: background-color 0.2s ease; }
+.ct-tile:hover .ct-edge, .ct-tile:focus-visible .ct-edge, .ct-tile[data-on] .ct-edge { background: var(--c); }
+.ct-face {
+  --chamfer: 14.4px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, #07100d), color-mix(in srgb, var(--c) 4%, #060a09));
+  transition: background-color 0.2s ease;
+}
+.ct-tile:hover .ct-face, .ct-tile[data-on] .ct-face {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 15%, #07100d), color-mix(in srgb, var(--c) 6%, #060a09));
+}
+
+/* Radar → tile connection: a small signal travels on hover; a select
+   briefly lights the whole connection. */
+.ct-link { opacity: 0; transition: opacity 0.2s ease; }
+.ct-link[data-on] { opacity: 1; }
+.ct-link-signal {
+  stroke-dasharray: 18px calc(var(--len) + 40px);
+  stroke-dashoffset: 18px;
+  animation: ct-travel 1.15s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes ct-travel { to { stroke-dashoffset: calc(-1 * var(--len)); } }
+.ct-link-flash { opacity: 0; }
+.ct-link-flash[data-flash] { animation: ct-flash 1s ease-out; }
+@keyframes ct-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-sweep { animation: none; transform: rotate(42deg); }
+  .ct-signal, .ct-breathe { animation: none; }
+  .ct-wave { animation: none; opacity: 0; }
+  .ct-link-signal { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .ct-link-flash[data-flash] { animation: none; }
+  .ct-tile, .ct-edge, .ct-face, .ct-link { transition: none; }
+}

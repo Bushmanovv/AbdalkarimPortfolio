@@ -26,7 +26,7 @@ import {
 // The engineering detail window belongs to the About Me window that opened
 // it; restoring it alone after a reload would make no sense. The same holds
 // for the Education app's academic popup.
-export const EPHEMERAL_APPS: ReadonlySet<string> = new Set(["workshop", "engineering", "academic"]);
+export const EPHEMERAL_APPS: ReadonlySet<string> = new Set(["workshop", "engineering", "academic", "channel"]);
 
 /** Upper bound on restored windows; a larger record is treated as corrupt. */
 export const MAX_WINDOWS = 24;

@@ -34,6 +34,7 @@ export type AppId =
   | "mines"
   | "engineering"
   | "academic"
+  | "channel"
   | "project";
 
 export type AppAccent = "green" | "cyan" | "purple" | "yellow" | "neutral";
@@ -246,10 +247,13 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "contact",
     title: "Contact",
     accent: "green",
-    size: { w: 760, h: 560 },
+    size: { w: 1180, h: 740 },
+    // The connection-interface reference: clear of the icon columns.
+    fill: { w: 0.8, h: 0.9, x: 0.92, y: 0.3 },
+    layout: 2,
     singleton: true,
     href: "/contact",
-    summary: "Email, GitHub, LinkedIn",
+    summary: "Email, LinkedIn, GitHub and a contact card",
     status: "ready",
     keywords: ["contact", "email", "mail", "github", "linkedin", "hire"],
   },
@@ -304,6 +308,18 @@ export const apps: Record<AppId, AppDefinition> = {
     singleton: true,
     hidden: true,
     summary: "One item from the Education app: university, coursework, credential or training",
+    status: "ready",
+    keywords: [],
+  },
+  channel: {
+    id: "channel",
+    title: "Contact",
+    accent: "green",
+    // Height is fitted to the content once it renders.
+    size: { w: 460, h: 420 },
+    singleton: true,
+    hidden: true,
+    summary: "One contact channel: email draft, LinkedIn, GitHub or contact card",
     status: "ready",
     keywords: [],
   },

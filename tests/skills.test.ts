@@ -274,5 +274,6 @@ test("registry and wiring: Skills is its own app; CSS honours reduced motion", (
   assert.match(css, /\.sk-tile \{[\s\S]*?transition: border-color 0\.18s/);
   assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.sk-tile, \.sk-row/);
   // No continuous animation on the tiles.
-  assert.doesNotMatch(css.slice(css.indexOf("Skills: engineering knowledge matrix")), /animation:/);
+  const start = css.indexOf("Skills: engineering knowledge matrix");
+  assert.doesNotMatch(css.slice(start, css.indexOf("───", start + 40)), /animation:/);
 });

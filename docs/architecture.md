@@ -223,6 +223,22 @@ new ones.
     mode, dashed and flagged.
   - CSS: `.sk-*` in `globals.css`, transitions only, none under reduced
     motion.
+- **Contact:** `apps/contact/ContactApp.tsx`, the connection interface:
+  header, identity row around a decorative radar (`Radar.tsx`, SVG + CSS,
+  the official crane stationary at its centre), four channel tiles (Email,
+  LinkedIn, GitHub, Contact Card) and a footer with the location and the
+  Asia/Hebron local time.
+  - Pure helpers in `os/contact-model.ts`: channels and colours, the
+    `mailto:` draft, the vCard 3.0 text (profile fields only, no phone),
+    the clock, radar geometry and the radar-to-tile connector paths.
+  - Each channel opens the hidden `channel` popup (`ChannelDetail.tsx`,
+    the About Me pattern: placed beside the tile, fitted to its content,
+    ephemeral, Escape closes it). Email builds a draft for the visitor's own
+    mail app; nothing is sent by KARIM.OS.
+  - The radar is decorative: no scanning, connectivity or presence checks.
+    Animations pause when the window is minimised or the tab hidden, and
+    stop under reduced motion (`.ct-*` in `globals.css`).
+  - The classic `/contact` page still uses `sections/ContactSection.tsx`.
 - **Planned apps** (`apps/PendingApp.tsx`): an app whose `status` is
   `planned` shows its summary, an IN PREPARATION label, `plannedNote`, and
   optional `plannedArt` (Home Lab: `public/apps/homelab/cover.webp`).
