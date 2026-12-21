@@ -159,7 +159,10 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "experience",
     title: "Experience",
     accent: "cyan",
-    size: { w: 820, h: 600 },
+    size: { w: 1160, h: 760 },
+    // The Career Explorer reference: two panels, clear of the icon columns.
+    fill: { w: 0.8, h: 0.9, x: 0.92, y: 0.3 },
+    layout: 2,
     singleton: true,
     href: "/experience",
     summary: "Professional history and internships",

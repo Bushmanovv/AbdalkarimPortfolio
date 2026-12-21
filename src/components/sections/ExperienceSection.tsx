@@ -84,7 +84,7 @@ export function ExperienceSection() {
                     ))}
                   </ul>
 
-                  <TechTagList items={item.technologies} className="mt-5" />
+                  <TechTagList items={[...item.technologies, ...(item.competencies ?? [])]} className="mt-5" />
                 </div>
               </div>
             </Reveal>

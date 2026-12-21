@@ -746,3 +746,25 @@ html.booting::before {
     word-break: break-all;
   }
 }
+
+/* Experience — career history records (accent via --c). */
+.exp-record {
+  border-color: color-mix(in srgb, var(--color-line) 90%, transparent);
+  background: color-mix(in srgb, var(--color-bg-secondary) 55%, transparent);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.exp-record:hover {
+  border-color: color-mix(in srgb, var(--c) 40%, var(--color-line));
+}
+.exp-record.is-selected {
+  border-color: color-mix(in srgb, var(--c) 85%, transparent);
+  background: color-mix(in srgb, var(--c) 9%, var(--color-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent);
+}
+.exp-record:focus-visible {
+  outline: 2px dashed var(--c);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .exp-record { transition: none; }
+}

@@ -72,6 +72,7 @@ export interface PortfolioData {
     summary: string;
     highlights: string[];
     technologies: string[];
+    competencies?: string[];
   }[];
   skillGroups: readonly { label: string; items: string[] }[];
   education: { institution: string; degree: string; year: string; location: string; coursework: string[] };
@@ -211,7 +212,7 @@ function experienceMarkdown(e: PortfolioData["experience"][number]): string {
     "",
     bullets(e.highlights),
     "",
-    `Stack: ${e.technologies.join(", ")}`,
+    `Stack: ${[...e.technologies, ...(e.competencies ?? [])].join(", ")}`,
     "",
   ].join("\n");
 }

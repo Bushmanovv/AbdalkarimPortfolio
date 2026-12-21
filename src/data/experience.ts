@@ -1,103 +1,144 @@
 import type { ExperienceItem } from "@/types";
 
+/**
+ * EXPERIENCE DATA
+ * ===============
+ *
+ * One entry per position, most recent start first (ties keep this order).
+ * The Experience app, the classic /experience page, the terminal
+ * (`cat experience.log`) and ~/experience/*.md all read this list.
+ *
+ * Logos: put the official file in public/experience/ and set `logo`:
+ *   bank-of-palestine-logo.webp, progineer-technologies-logo.webp,
+ *   orion-vlsi-technologies-logo.webp, bilsan-business-solutions-logo.webp
+ * Until then the app shows the company's initials (and a code glyph for the
+ * freelance position). Never recolour or redraw a logo.
+ *
+ * `technologies` are tools; `competencies` are methods and professional
+ * skills. Nothing here is invented: the Bank of Palestine wording was
+ * supplied for this portfolio (provisional public wording), the rest comes
+ * from the earlier verified entries.
+ */
 export const experience: ExperienceItem[] = [
   {
+    id: "bank-of-palestine",
+    company: "Bank of Palestine",
+    role: "Change & Release Officer",
+    location: "Ramallah, Palestine",
+    period: "Oct 2026 – Present",
+    start: "2026-10",
+    startYear: "2026",
+    current: true,
+    employmentType: "Full-time",
+    discipline: { label: "Systems & IT Operations", accent: "green" },
+    tags: ["IT Operations", "Change Management", "Release Management"],
+    summary: "IT change governance, release coordination and production readiness across enterprise IT systems and services.",
+    highlights: [
+      "Coordinate IT change requests and release activities across enterprise systems",
+      "Coordinate Change Advisory Board (CAB) activities and change approvals",
+      "Support User Acceptance Testing (UAT) and production readiness validation",
+      "Coordinate release scheduling and implementation activities",
+      "Collaborate with technical teams and business stakeholders throughout the change lifecycle",
+      "Support change governance, documentation and operational compliance",
+    ],
+    technologies: [],
+    competencies: ["IT Governance", "Change Management", "Release Management", "IT Operations", "CAB Coordination", "UAT", "Production Readiness"],
+    review: "Provisional public wording supplied for the portfolio; confirm before publishing. No internal systems, procedures or customer information may be added.",
+  },
+  {
+    id: "progineer-technologies",
     company: "Progineer Technologies",
     role: "Software Engineering Intern",
     location: "Ramallah, Palestine",
     period: "Oct 2025 – Feb 2026",
-    startYear: "2026",
+    start: "2025-10",
+    startYear: "2025",
+    employmentType: "Internship",
+    discipline: { label: "Software Engineering", accent: "cyan" },
+    tags: ["Software Engineering", "Full-Stack", "Automation"],
     summary:
       "Built a full-stack real-time Email Alert Management System that turned an unmanaged alert inbox into a tracked, assignable workflow.",
     highlights: [
-      "Automated alert ingestion, parsing and delegation",
+      "Automated alert ingestion over IMAP: parsing, normalisation, deduplication and delegation",
       "Engineered a Flask REST API backed by SQLite",
       "Built the operator dashboard in React and Vite",
-      "Implemented role-based access control",
-      "Implemented bulk actions across alert sets",
+      "Implemented role-based access control and bulk actions across alert sets",
       "Added WebSocket live synchronisation across connected clients",
-      "Automated IMAP parsing with normalisation and deduplication",
     ],
-    technologies: [
-      "Python",
-      "Flask",
-      "React",
-      "Vite",
-      "SQLite",
-      "REST API",
-      "WebSockets",
-      "IMAP",
-      "Automation",
-    ],
+    technologies: ["Python", "Flask", "React", "Vite", "SQLite", "REST API", "WebSockets", "IMAP"],
+    competencies: ["Automation"],
+    projects: ["progineer-email-alert"],
   },
   {
+    id: "orion-vlsi-technologies",
     company: "Orion VLSI Technologies",
     role: "Digital Verification Intern",
     location: "Rawabi, Palestine",
     period: "Oct 2025 – Jan 2026",
-    startYear: "2026",
+    start: "2025-10",
+    startYear: "2025",
+    employmentType: "Internship",
+    discipline: { label: "Hardware & Digital Verification", accent: "yellow" },
+    tags: ["Digital Verification", "UVM", "RTL Validation"],
     summary:
       "Developed modular SystemVerilog/UVM testbenches and drove RTL validation through constrained-random verification and coverage closure.",
     highlights: [
-      "Built reusable drivers, monitors, scoreboards and sequences",
+      "Built reusable UVM components: drivers, monitors, scoreboards and sequences",
       "Applied constrained-random verification",
       "Wrote assertions for protocol and interface checking",
-      "Collected and analysed functional coverage",
-      "Tracked code coverage toward closure",
-      "Performed RTL validation against specification",
+      "Collected and analysed functional and code coverage toward closure",
+      "Validated RTL behaviour against the specification",
     ],
-    technologies: [
-      "SystemVerilog",
-      "UVM",
-      "RTL",
-      "Assertions",
-      "Functional Coverage",
-      "Code Coverage",
-      "Verification",
-    ],
+    technologies: ["SystemVerilog", "UVM", "RTL", "Assertions", "Functional Coverage", "Code Coverage"],
+    competencies: ["Verification"],
+    projects: ["dv-project"],
+    review:
+      "Related project supplied in the brief: the DV Project entry describes a four-person team project (academic). Confirm that it belongs with this internship.",
   },
   {
+    id: "self-employed",
     company: "Self-Employed",
     role: "Freelance Software Developer",
     location: "Remote",
     period: "2023 – Present",
+    start: "2023",
     startYear: "2023",
     current: true,
+    employmentType: "Freelance",
+    discipline: { label: "Software Engineering", accent: "cyan" },
+    tags: ["Software Engineering", "Web Applications", "Automation"],
     summary:
       "Deliver web applications and workflow automation for clients, translating business requirements into working software.",
     highlights: [
       "Develop and deploy web applications",
-      "Build workflow automation solutions",
-      "Translate business requirements into software",
-      "Integrate third-party APIs",
-      "Integrate AI services into existing products",
+      "Translate business requirements into working software",
+      "Build workflow automation for repetitive operational tasks",
+      "Integrate third-party APIs and AI services into existing products",
       "Design and integrate databases",
-      "Automate repetitive operational workflows",
     ],
-    technologies: [
-      "Software Development",
-      "Automation",
-      "APIs",
-      "AI Integration",
-      "Databases",
-      "Web Applications",
-    ],
+    technologies: ["APIs", "Databases"],
+    competencies: ["Software Development", "Automation", "AI Integration", "Web Applications"],
+    review: "Still marked Present while the Bank of Palestine role is full-time: confirm whether freelance work continues.",
   },
   {
+    id: "bilsan-business-solutions",
     company: "Bilsan Business Solutions",
     role: "Web Development Intern",
     location: "Ramallah, Palestine",
     period: "2023 – 2024",
+    start: "2023",
     startYear: "2023",
-    summary:
-      "Built responsive interfaces and reusable UI components, with QA and debugging across browsers.",
+    employmentType: "Internship",
+    discipline: { label: "Software Engineering", accent: "cyan" },
+    tags: ["Web Development", "Responsive UI", "QA"],
+    summary: "Built responsive interfaces and reusable UI components, with QA and debugging across browsers.",
     highlights: [
-      "Built responsive interfaces",
+      "Built responsive interfaces in HTML, CSS and JavaScript",
       "Developed reusable UI components",
-      "Worked across HTML, CSS and JavaScript",
       "Performed QA on delivered interfaces",
       "Debugged cross-browser layout and behaviour issues",
     ],
-    technologies: ["HTML", "CSS", "JavaScript", "Responsive Design", "QA"],
+    technologies: ["HTML", "CSS", "JavaScript"],
+    competencies: ["Responsive Design", "QA"],
   },
 ];

@@ -49,7 +49,9 @@ type Glyph =
   | "database"
   | "link"
   | "pulse"
-  | "sliders";
+  | "sliders"
+  | "calendar"
+  | "pin";
 
 const paths: Record<Glyph, React.ReactNode> = {
   welcome: (
@@ -303,6 +305,18 @@ const paths: Record<Glyph, React.ReactNode> = {
   link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
   pulse: <path d="M3 12h4l2-6 4 12 2-6h6" />,
   sliders: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />,
+  calendar: (
+    <>
+      <path d="M4 6h16v14H4z" />
+      <path d="M4 10h16M8 3.5v4M16 3.5v4" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </>
+  ),
 };
 
 export function OsIcon({

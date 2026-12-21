@@ -282,17 +282,44 @@ export interface Project {
 }
 
 export interface ExperienceItem {
+  /** Stable identifier (selection memory, links). */
+  id: string;
   company: string;
   role: string;
   location: string;
   /** Display string, e.g. "Oct 2025 – Feb 2026". */
   period: string;
-  /** Sort key + timeline rail label. */
+  /** Sort key: "YYYY-MM", or "YYYY" when the month is not known. */
+  start: string;
+  /** Timeline rail label on the classic page. */
   startYear: string;
   current?: boolean;
+  /** "Full-time", "Internship", "Freelance"… */
+  employmentType?: string;
+  /** Primary discipline: its label and KARIM.OS accent. */
+  discipline: { label: string; accent: Accent };
+  /** Discipline tags under the identity header; the first is the primary. */
+  tags?: string[];
+  /** Overview: one concise description of the position. */
   summary: string;
+  /** Responsibilities. */
   highlights: string[];
+  /** Tools and technologies. */
   technologies: string[];
+  /** Methods and professional competencies (not tools). */
+  competencies?: string[];
+  /** Slugs of related public projects. */
+  projects?: string[];
+  /**
+   * Official logo, e.g. "/experience/bank-of-palestine-logo.webp" (files in
+   * public/experience/). Unset until the real file exists: the app shows
+   * the company's initials instead.
+   */
+  logo?: string;
+  /** Verified resources only (certificates, letters, references). */
+  resources?: Resource[];
+  /** Set while something needs confirming; shown in review mode only. */
+  review?: string;
 }
 
 export interface SkillGroup {

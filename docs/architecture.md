@@ -156,6 +156,24 @@ new ones.
    `charts`, `demos` and `resources`. Leave out anything you cannot source;
    empty sections are hidden.
 4. Open the project with `?review` to see what is still missing.
+- **Experience:** `apps/experience/ExperienceApp.tsx`, a two-panel Career
+  Explorer. The ordering, record count, logo placeholders, related projects
+  and saved selection are in `os/experience-model.ts`; the content is in
+  `data/experience.ts`. The left panel lists career history, most recent
+  start first (`start` is `YYYY-MM` or `YYYY`; ties keep the data's order).
+  It is a vertical tablist: ↑ ↓ Home End move through it, and the selection
+  is kept in `localStorage` (`karimos.experience-selected`). The right panel
+  shows the profile: identity, discipline tags, overview, responsibilities,
+  technologies (`technologies`) and competencies (`competencies`), related
+  projects (`projects`, slugs of published projects that open project
+  windows) and verified `resources`. Empty sections are hidden. Below 46rem
+  of window width it becomes master–detail with a Back button.
+  - Logos: official files go in `public/experience/` (for example
+    `bank-of-palestine-logo.webp`), referenced with `logo`. They are shown
+    with `object-fit: contain`, in their own colours. Without a file, or if
+    it fails to load, the logo shows the company's initials (a code glyph
+    for freelance work).
+  - `review` holds a note for review mode only.
 - **Games:** `apps/GamesApp.tsx` launches `SnakeApp` and `MinesApp`. The game
   logic is in `src/os/games.ts`.
 
