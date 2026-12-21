@@ -80,9 +80,9 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "welcome",
     title: "Welcome",
     accent: "green",
-    // The compact, two-column introduction (docs/architecture.md, "Design patterns").
-    size: { w: 760, h: 460 },
-    layout: 2,
+    // The compact identity screen (docs/architecture.md, "Design patterns").
+    size: { w: 640, h: 460 },
+    layout: 3,
     singleton: true,
     href: "/",
     summary: "Introduction and quick links",

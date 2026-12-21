@@ -79,9 +79,14 @@ quiet links, and the staggered entrance (`.os-rise` in `globals.css`, switched
 off under reduced motion). New app designs should use these rather than add
 new ones.
 
-- **Welcome:** `apps/Welcome.tsx`. The portrait is its own component
-  (`WelcomePortrait.tsx`), so the planned interactive ASCII face can replace it
-  in one place.
+- **Welcome:** `apps/Welcome.tsx`, a centred identity screen in the
+  Terminal's monospace: the crane logo, `~ $ whoami`, name, title, two
+  actions, footer. Words in `profile.welcome`. The logo is `CraneLogo.tsx`
+  over one file, `public/brand/orizuru-crane.svg` (used as a mask, so it
+  takes the theme green); replacing that file replaces the logo. The opening
+  sequence (`os/welcome-intro.ts`) plays once per browser session
+  (`sessionStorage` `karimos.welcome-intro`); under the boot cinematic only
+  the crane materialises, since the boot reassembles the text itself.
 - **Projects:** `apps/projects/`, with the model in `src/os/project-gallery.ts`.
   - *Selected work* = projects with `featured: true`; *Labs and experiments* =
     the rest.

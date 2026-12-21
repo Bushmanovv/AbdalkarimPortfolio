@@ -358,11 +358,64 @@ html.booting::before {
     }
   }
 
-  /* The portrait's black background is blended away by the wrapper
-     (lighten); the mask fades its edges into the window. */
-  .welcome-portrait {
-    mix-blend-mode: lighten;
-    mask-image: radial-gradient(ellipse 72% 62% at 50% 42%, #000 58%, transparent 100%);
+  /* WELCOME — the once-per-session opening (os/welcome-intro.ts). Only
+     while `data-intro="full"` is set; the default is the settled state.
+     `backwards` fill: each element is held invisible until its delay (--d),
+     fades in, and keeps nothing afterwards. Opacity and clip only, so the
+     layout never moves. The caret is absolutely placed, taking no space. */
+  .welcome-caret {
+    display: none;
+  }
+
+  .welcome[data-intro="full"] .welcome-step {
+    animation: welcome-fade 200ms ease-out backwards;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .welcome[data-intro="full"] .welcome-typed {
+    display: inline-block;
+    vertical-align: bottom;
+    width: calc(var(--keys) * 1ch);
+    overflow: hidden;
+    white-space: pre;
+    animation: welcome-type var(--type-ms) steps(var(--keys), end) backwards;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .welcome[data-intro="full"] .welcome-caret {
+    display: block;
+    position: absolute;
+    top: 0.1em;
+    bottom: 0.1em;
+    left: 100%;
+    width: 0.55em;
+    margin-left: 0.15em;
+    background-color: var(--color-term-green);
+    opacity: 0;
+    /* visible from the prompt until just after the last key */
+    animation: welcome-caret calc(var(--type-ms) + 120ms) linear 240ms forwards;
+  }
+
+  @keyframes welcome-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes welcome-type {
+    from {
+      width: 0;
+    }
+  }
+
+  @keyframes welcome-caret {
+    0%,
+    99.9% {
+      opacity: 0.85;
+    }
+    100% {
+      opacity: 0;
+    }
   }
 
   .os-window-compact {

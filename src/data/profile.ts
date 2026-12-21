@@ -57,10 +57,14 @@ export const profile = {
 
   /** The Welcome window's words, exactly as approved: nothing is added. */
   welcome: {
-    greeting: "Hello, I'm",
-    name: "Abdalkarim Dwikat.",
-    intro: "I like understanding how things work, taking them apart and building something better.",
-    detail: "Exploring computing, from hardware and software to networks and infrastructure.",
+    prompt: "~ $",
+    command: "whoami",
+    name: "Abdalkarim Dwikat",
+    title: "Computer Engineer",
+    primary: "Explore work",
+    secondary: "About me",
+    footer: "KARIM.OS",
+    session: "Session initialized",
   },
 
   positioning:
