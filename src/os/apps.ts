@@ -190,12 +190,15 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "skills",
     title: "Skills",
     accent: "purple",
-    size: { w: 820, h: 600 },
+    size: { w: 1240, h: 800 },
+    // The knowledge-matrix reference: clear of the icon columns.
+    fill: { w: 0.84, h: 0.92, x: 0.92, y: 0.3 },
+    layout: 2,
     singleton: true,
     href: "/skills",
-    summary: "Engineering stack, grouped by domain",
+    summary: "Engineering knowledge matrix and package manager",
     status: "ready",
-    keywords: ["skills", "stack", "technologies", "tree", "languages"],
+    keywords: ["skills", "stack", "technologies", "tree", "languages", "matrix", "packages", "pkg"],
   },
   resume: {
     id: "resume",

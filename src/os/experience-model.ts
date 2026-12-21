@@ -59,3 +59,7 @@ export function relatedProjects(e: Pick<ExperienceItem, "projects">, projects: r
 export function resourcesOf(e: Pick<ExperienceItem, "resources">) {
   return (e.resources ?? []).filter((r) => /^(https:\/\/|\/(?!\/))/.test(r.href.trim()));
 }
+
+/** Remembered selection (localStorage) and the event other apps send to change it. */
+export const EXPERIENCE_KEY = "karimos.experience-selected";
+export const EXPERIENCE_SELECT_EVENT = "karimos:experience-select";

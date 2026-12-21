@@ -25,6 +25,7 @@ const loaders = {
   project: () => import("./apps/projects/ProjectWindow"),
   experience: () => import("./apps/experience/ExperienceApp"),
   education: () => import("./apps/education/EducationApp"),
+  skills: () => import("./apps/skills/SkillsApp"),
   academic: () => import("./apps/education/AcademicDetail"),
   workshop: () => import("./apps/WorkshopApp"),
   games: () => import("./apps/GamesApp"),
@@ -44,7 +45,7 @@ const GamesApp = lazy(loaders.games);
 const SnakeApp = lazy(loaders.snake);
 const MinesApp = lazy(loaders.mines);
 const ProjectsApp = lazy(loaders.projects);
-const section = (name: "ContactApp" | "SkillsApp") =>
+const section = (name: "ContactApp") =>
   lazy(() => loaders.sections().then((m) => ({ default: m[name] })));
 const AboutApp = lazy(loaders.about);
 const EngineeringDetail = lazy(loaders.engineering);
@@ -53,7 +54,7 @@ const ContactApp = section("ContactApp");
 const EducationApp = lazy(loaders.education);
 const AcademicDetail = lazy(loaders.academic);
 const ExperienceApp = lazy(loaders.experience);
-const SkillsApp = section("SkillsApp");
+const SkillsApp = lazy(loaders.skills);
 
 function body(app: AppId) {
   switch (app) {

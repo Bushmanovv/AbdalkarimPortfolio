@@ -332,6 +332,69 @@ export interface SkillGroup {
   items: string[];
 }
 
+/** The four KARIM.OS engineering disciplines a skill can belong to. */
+export type SkillDisciplineId = "systems" | "software" | "hardware" | "ai";
+
+export type SkillType =
+  | "language"
+  | "framework"
+  | "library"
+  | "platform"
+  | "protocol"
+  | "hardware"
+  | "tool"
+  | "concept"
+  | "competency";
+
+/** How a skill is evidenced; derived from projects, roles, courses and training. */
+export type SkillEvidence = "professional" | "project" | "academic" | "learning";
+
+/** Conceptual engineering layers of the Stack View (not a software architecture). */
+export type StackLayerId = "intelligent" | "application" | "data" | "systems" | "embedded" | "hardware";
+
+/**
+ * One authoritative record per technology, concept, tool or competency.
+ * Relationships to projects and roles are matched from those records'
+ * own technology lists (name and aliases); `projects` / `experience` add
+ * links a name match cannot find.
+ */
+export interface Skill {
+  /** Package name and URL-safe id, e.g. `python`, `tcp-ip`. */
+  id: string;
+  name: string;
+  /** Short periodic-table symbol, e.g. `Py`. */
+  symbol: string;
+  /** Short caption under the symbol on a tile, when the name is long. */
+  caption?: string;
+  aliases?: string[];
+  description?: string;
+  /** Dominant discipline; `general` for tools no one discipline owns. */
+  discipline: SkillDisciplineId | "general";
+  secondary?: SkillDisciplineId[];
+  type: SkillType;
+  /** Application areas supported by projects, roles or coursework. */
+  applications?: string[];
+  /** Related skill ids (highlighted together). */
+  related?: string[];
+  /** Extra project slugs beyond name matches. */
+  projects?: string[];
+  /** Extra experience ids beyond name matches. */
+  experience?: string[];
+  /** University course names (as in data/education.ts). */
+  courses?: string[];
+  /** Certification ids. */
+  certifications?: string[];
+  /** Training ids (currently learning). */
+  training?: string[];
+  layer?: StackLayerId;
+  /** Position in the featured 6 × 4 matrix. */
+  featured?: number;
+  /** Shown only in review mode until confirmed. */
+  reviewOnly?: boolean;
+  /** Internal review note (review mode only). */
+  review?: string;
+}
+
 export interface Certification {
   /** Stable id (file name in ~/education/certifications/, popup argument). */
   id: string;

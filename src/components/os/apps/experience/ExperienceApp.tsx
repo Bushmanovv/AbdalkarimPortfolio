@@ -6,7 +6,7 @@ import { experience } from "@/data/experience";
 import { projects } from "@/data/projects";
 import { asset } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { careerOrder, initials, recordLabel, relatedProjects, resourcesOf, selectedId } from "@/os/experience-model";
+import { careerOrder, EXPERIENCE_KEY, EXPERIENCE_SELECT_EVENT, initials, recordLabel, relatedProjects, resourcesOf, selectedId } from "@/os/experience-model";
 import { displayName } from "@/os/project-explorer";
 import { coverOf } from "@/os/project-model";
 import type { Accent, ExperienceItem } from "@/types";
@@ -30,7 +30,7 @@ import { useReviewMode } from "../projects/review";
  */
 
 const ORDER = careerOrder(experience);
-const KEY = "karimos.experience-selected";
+const KEY = EXPERIENCE_KEY;
 
 const ACCENT: Record<Accent, string> = {
   green: "var(--color-term-green)",
@@ -65,6 +65,18 @@ export default function ExperienceApp() {
       /* private mode: selection is not remembered */
     }
   }, [id]);
+
+  // Another app (Skills) asks for a record: select it and open its profile.
+  useEffect(() => {
+    const onSelect = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail;
+      if (!ORDER.some((x) => x.id === next)) return;
+      setId(next);
+      setDetailOpen(true);
+    };
+    window.addEventListener(EXPERIENCE_SELECT_EVENT, onSelect);
+    return () => window.removeEventListener(EXPERIENCE_SELECT_EVENT, onSelect);
+  }, []);
 
   // Narrow windows: opening a profile moves focus to it.
   useEffect(() => {

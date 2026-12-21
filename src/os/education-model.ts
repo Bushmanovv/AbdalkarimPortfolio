@@ -168,15 +168,27 @@ export function educationTree(d: {
 /** Opened by default, as in the reference. */
 export const DEFAULT_OPEN: readonly string[] = ["university", "coursework", "graduation-project"];
 
-export interface VisibleRow {
-  node: TreeNode;
+/** The shape the tree helpers need; the Skills navigator reuses them. */
+export interface TreeLike<N> {
+  id: string;
+  dir: boolean;
+  children?: N[];
+}
+
+export interface VisibleRow<N extends TreeLike<N> = TreeNode> {
+  node: N;
   depth: number;
   parent: string | null;
 }
 
 /** Rows in display order, honouring which directories are open. */
-export function visibleRows(nodes: readonly TreeNode[], open: ReadonlySet<string>, depth = 0, parent: string | null = null): VisibleRow[] {
-  const rows: VisibleRow[] = [];
+export function visibleRows<N extends TreeLike<N> = TreeNode>(
+  nodes: readonly N[],
+  open: ReadonlySet<string>,
+  depth = 0,
+  parent: string | null = null,
+): VisibleRow<N>[] {
+  const rows: VisibleRow<N>[] = [];
   for (const node of nodes) {
     rows.push({ node, depth, parent });
     if (node.dir && node.children?.length && open.has(node.id)) rows.push(...visibleRows(node.children, open, depth + 1, node.id));
@@ -194,8 +206,8 @@ export function findNode(nodes: readonly TreeNode[], id: string): TreeNode | nul
 }
 
 /** Tree keyboard navigation (WAI-ARIA tree pattern). */
-export function treeKey(
-  rows: readonly VisibleRow[],
+export function treeKey<N extends TreeLike<N>>(
+  rows: readonly VisibleRow<N>[],
   open: ReadonlySet<string>,
   current: string,
   key: string,

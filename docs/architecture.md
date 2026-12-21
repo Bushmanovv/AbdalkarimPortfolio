@@ -200,6 +200,29 @@ new ones.
   - Assets: university and issuer logos and certificate previews go under
     `public/education/`, referenced from the data. Unset values show
     initials and "not supplied" states.
+- **Skills:** `apps/skills/SkillsApp.tsx`, the engineering knowledge
+  matrix. `data/skills.ts` holds one record per technology, concept, tool
+  or competency (symbol, discipline and secondary disciplines, type,
+  applications, related skills, courses, certifications, training, stack
+  layer, featured position). The classic `skillGroups` (the /skills page
+  and the terminal's `skills.md`) are derived from it by id.
+  - Links to projects and roles are matched by name or alias against their
+    own technology lists, plus explicit links with a reason. Evidence
+    (professional, project, academic, learning) is derived from links,
+    never typed in (`os/skills-model.ts`, pure).
+  - Views: Knowledge Matrix (featured 6 × 4, or all; hover highlights
+    related records), Package Manager (search by name, symbol, alias; filter
+    by discipline, type, evidence; sortable), Skill Map (SVG focus graph,
+    wide and portrait) and Stack View (six conceptual layers). All share the
+    selection and filters, persisted in localStorage (`karimos.skills`,
+    validated on load).
+  - The Technology Inspector opens projects (`project` window), roles (the
+    Experience app listens for `karimos:experience-select`) and courses,
+    certifications or training (the Education popup).
+  - `reviewOnly` records (unconfirmed brief items) appear only in review
+    mode, dashed and flagged.
+  - CSS: `.sk-*` in `globals.css`, transitions only, none under reduced
+    motion.
 - **Planned apps** (`apps/PendingApp.tsx`): an app whose `status` is
   `planned` shows its summary, an IN PREPARATION label, `plannedNote`, and
   optional `plannedArt` (Home Lab: `public/apps/homelab/cover.webp`).

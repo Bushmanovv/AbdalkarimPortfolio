@@ -181,7 +181,8 @@ test("pulse timing: staggered, 1–2 s travel, 6–8 s cycle; paused and reduced
   assert.deepEqual(academicDisciplines.map((d) => pulseDelay(d.id)), [0, 2, 4, 6]);
   const css = read("src/app/globals.css");
   assert.match(css, /\.edu-board\[data-paused\] \*\s*\{\s*animation-play-state: paused !important;/);
-  const rm = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  // The reduced-motion block that follows the .edu-* rules (later apps add their own).
+  const rm = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)", css.indexOf("@keyframes edu-pulse")));
   assert.match(rm, /\.edu-pulse, \.edu-pin, \.edu-arrive \{ animation: none; opacity: 0; \}/);
   // The keyframe that carries the pulse completes its travel at travel / cycle.
   const m = /@keyframes edu-pulse \{[\s\S]*?18\.75% \{ stroke-dashoffset: calc\(-1 \* var\(--len\)\)/.exec(css);
