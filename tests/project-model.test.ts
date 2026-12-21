@@ -106,12 +106,13 @@ test("NeuroGrasp diagram: each connection is stated by the entry, the inferred o
   assert.match(text, /UART at 115200 baud/);
 });
 
-test("sections exist only with content; review mode adds placeholders", () => {
-  assert.deepEqual(sectionsOf(base), []);
-  assert.deepEqual(sectionsOf({ ...base, technologies: ["TS"] }), ["specifications"]);
-  assert.deepEqual(sectionsOf(base, { review: true }), ["architecture", "media"]);
+test("tabs: Overview always, the rest only with content; Problem lives in Overview / Approach", () => {
+  assert.deepEqual(sectionsOf(base), ["overview"]);
+  assert.deepEqual(sectionsOf({ ...base, technologies: ["TS"] }), ["overview", "specifications"]);
+  assert.deepEqual(sectionsOf({ ...base, problem: ["p"] }), ["overview", "approach"], "the Problem text keeps a home");
+  assert.deepEqual(sectionsOf(base, { review: true }), ["overview", "architecture", "media"]);
   const s = sectionsOf(eeg);
-  assert.deepEqual(s, ["overview", "problem", "architecture", "approach", "specifications", "results", "media", "challenges", "resources"]);
+  assert.deepEqual(s, ["overview", "architecture", "approach", "specifications", "results", "media", "challenges", "resources"]);
 });
 
 test("resources: only working links, legacy fields folded in", () => {

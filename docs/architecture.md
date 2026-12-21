@@ -87,37 +87,74 @@ new ones.
   sequence (`os/welcome-intro.ts`) plays once per browser session
   (`sessionStorage` `karimos.welcome-intro`); under the boot cinematic only
   the crane materialises, since the boot reassembles the text itself.
-- **Projects:** `apps/projects/`, with the model in `src/os/project-gallery.ts`.
-  - *Selected work* = projects with `featured: true`; *Labs and experiments* =
-    the rest.
-  - The filters (Software, Hardware, AI & ML) map onto the data's domains. An
-    empty filter is not shown.
-  - The open project is the window's launch argument, so `/projects/<slug>`,
-    the terminal and saved desktops all lead to it.
-  - Covers (`ProjectCover.tsx`) use the project's `cover` image when one exists.
-    Otherwise they show a placeholder: the `PROJECT_NN` identifier, a line icon
-    for the project's area and its path.
-  - A case study (`CaseStudy.tsx`) is built from the model in
-    `src/os/project-model.ts`. A section appears only when the project has data
-    for it, and the sticky section bar is generated from the same list.
-  - Diagrams (`ArchitectureDiagram.tsx`) are plain SVG drawn from
-    `diagram.nodes` / `edges` / `groups`, or from the linear
-    `architecture.nodes`. They switch to a vertical layout in narrow windows.
+- **Projects Explorer:** `apps/projects/ProjectsApp.tsx`, with the model in
+  `src/os/project-explorer.ts`.
+  - The sidebar lists collections, discipline and status filters and
+    `projects --stats`. Every count is computed from `data/projects.ts`.
+  - Collections: *Selected Work* = `featured`. *Labs* = coursework (an
+    `academic` domain) or work with a stated `role`. *Experiments* = the
+    rest. A project's `collection` field overrides the rule.
+  - Disciplines group the data's domains. The first domain is the primary
+    discipline and sets the card colour: software and networking cyan,
+    systems green, hardware and embedded yellow, AI purple. Networking and
+    Systems count 0 until a project uses the `networking` / `systems` domain.
+  - Search and filters combine: collection, then any discipline, then any
+    status, then every search word. Sort by recent, name or status; grid or
+    list view.
+  - The query, sort and view are kept for the session
+    (`explorer-store.ts`). The visible order is published there too, for
+    Previous / Next.
+  - Layout follows the window's width: below 42rem the sidebar folds into a
+    Filters panel, and the grid uses 1 to 4 columns.
+  - Covers (`ProjectCover.tsx`) use `cover` when the project has one.
+    Otherwise they draw the project's own main chain (from its diagram) or a
+    terminal listing of its stack. Adding a real cover is a data change only.
+- **Project windows:** `apps/projects/ProjectWindow.tsx`. Each is a `project`
+  app window, one per project (`perArg` in the registry), opened above the
+  explorer.
+  - `launch("projects", { arg: slug })` opens the explorer if needed and then
+    the project window. That covers search, the terminal, project files and
+    saved desktops.
+  - The header has three areas: identity, description and metadata.
+  - The tabs come from `sectionsOf` (`src/os/project-model.ts`). Overview is
+    always present; every other tab only when it has data. The Problem text
+    lives in Overview and Approach.
+  - Sections are rendered in `project-sections.tsx`. The last tab shown is
+    remembered per project.
+  - Diagrams (`ArchitectureDiagram.tsx`) are SVG drawn from `diagram` or
+    `architecture`.
+    - Selection is controlled by the parent: the selected node glows, its
+      connections light up and the component inspector shows its role, tech,
+      inputs and outputs, configuration (`config`) and details.
+    - The overview's compact view collapses each group into one node
+      (`collapseGroups`).
+    - A connection marked `review` is left out of the public view
+      (`publicDiagram`).
+  - Unconfirmed metrics (`review`) are shown only in review mode
+    (`metricsFor`). The classic pages and the terminal's project files follow
+    the same rule.
   - Media opens in `MediaViewer.tsx`, a modal that owns the keyboard while it
-    is open. Its state is in `src/os/media-viewer.ts`.
-  - Demonstrations (`Demos.tsx`): a terminal demo types its command into a new
-    Terminal window through `src/os/demo-bus.ts`. Simulations are labelled.
+    is open. Its state is in `src/os/media-viewer.ts`. Videos never autoplay.
+  - Demonstrations (`Demos.tsx`, plus a row under Resources): a terminal demo
+    types its command into a new Terminal window through `src/os/demo-bus.ts`.
+    Simulations are labelled.
   - Review mode (`review.ts`) is on in `next dev` or with `?review`. It shows
-    placeholders and a per-project content audit; visitors never see it.
+    flagged content, placeholders and a per-project content audit; visitors
+    never see it.
 
 ### Adding a project
 
 1. Add an entry to `src/data/projects.ts`. Only `slug`, `title`, `category`,
    `categoryLabel`, `description`, `technologies` and `featured` are required.
-2. Put any images or videos in `public/projects/<slug>/` and reference them with
+   Use `name` for a product name; `shortTitle` then becomes its subtitle.
+2. Put files under `public/projects/<slug>/`: `cover.webp`, plus `images/`,
+   `videos/`, `diagrams/`, `documents/` and `results/`. Reference them with
    `cover: { src, alt }` and `media: [{ kind, src, alt, caption, poster }]`.
-3. Optionally add `diagram`, `specs`, `demos` and `resources`. Leave out
-   anything you cannot source; the case study hides empty sections.
+   Create folders only when real files go in them.
+3. Optionally add `diagram` (with `config`, `tech` and `details` per node for
+   the inspector), `specs` (`key: true` lists a spec under Key Details),
+   `charts`, `demos` and `resources`. Leave out anything you cannot source;
+   empty sections are hidden.
 4. Open the project with `?review` to see what is still missing.
 - **Games:** `apps/GamesApp.tsx` launches `SnakeApp` and `MinesApp`. The game
   logic is in `src/os/games.ts`.

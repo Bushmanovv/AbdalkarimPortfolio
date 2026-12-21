@@ -182,7 +182,7 @@ export function MediaViewer({ items, start, onClose }: { items: MediaItem[]; sta
         ) : null}
       </div>
 
-      <p className="mx-auto max-w-[48rem] px-4 pb-4 pt-2 text-center font-sans text-[13.5px] leading-[1.5] text-fg/75">
+      <p className="mx-auto max-w-[48rem] px-4 pb-4 pt-2 text-center font-mono text-[12px] leading-[1.55] text-fg/75">
         {item.caption ?? item.alt}
       </p>
     </div>,

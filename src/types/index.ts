@@ -12,7 +12,10 @@ export type Domain =
   | "embedded"
   | "verification"
   | "digital-design"
-  | "academic";
+  | "academic"
+  /** Not used by any entry yet: the explorer's Networking and Systems filters. */
+  | "networking"
+  | "systems";
 
 /**
  * Honest delivery state of a project or of one section inside it.
@@ -73,6 +76,12 @@ export interface DiagramNode {
   description?: string;
   /** Optional fixed grid cell [column, row] in the horizontal layout. */
   at?: [number, number];
+  /** Component inspector: technologies and methods the sources name for it. */
+  tech?: string[];
+  /** Component inspector: configuration values the sources state. */
+  config?: Spec[];
+  /** Component inspector: implementation details, one point each. */
+  details?: string[];
 }
 
 export interface DiagramEdge {
@@ -103,6 +112,8 @@ export interface Spec {
   value: string;
   /** Optional heading the spec is listed under ("Hardware", "Signal"…). */
   group?: string;
+  /** Listed under "Key details" on the overview dashboard. */
+  key?: boolean;
 }
 
 export type DemoKind = "terminal" | "app" | "video" | "visualization" | "external";
@@ -159,6 +170,26 @@ export interface ProjectSection {
   body?: string[];
   /** Bulleted engineering points. */
   points?: string[];
+  /** An optional code snippet shown with the stage (verbatim from the source). */
+  code?: { lang?: string; text: string; caption?: string };
+}
+
+/** A challenge told as problem → engineering decision → outcome. */
+export interface Challenge {
+  problem: string;
+  decision: string;
+  outcome?: string;
+}
+
+/** A simple measured comparison for the Results section (bar chart). */
+export interface ResultChart {
+  title: string;
+  unit?: string;
+  bars: { label: string; value: number }[];
+  /** Where the numbers come from. */
+  source?: string;
+  /** Set while unconfirmed: the chart is shown only in review mode. */
+  review?: string;
 }
 
 export interface GalleryItem {
@@ -171,6 +202,11 @@ export interface Project {
   slug: string;
   title: string;
   shortTitle?: string;
+  /** Product name, when the project has one ("NeuroGrasp"); shortTitle then
+   *  becomes its technical subtitle. */
+  name?: string;
+  /** Overrides the explorer's collection rule (os/project-explorer.ts). */
+  collection?: "selected" | "labs" | "experiments";
 
   featured: boolean;
 
@@ -217,8 +253,10 @@ export interface Project {
   sections?: ProjectSection[];
 
   features?: string[];
-  challenges?: string[];
+  challenges?: (string | Challenge)[];
   results?: string[];
+  /** Measured comparisons for the Results section. */
+  charts?: ResultChart[];
 
   heroImage?: string;
   gallery?: GalleryItem[];

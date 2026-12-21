@@ -54,6 +54,18 @@ const paths: Record<Domain | "default", React.ReactNode> = {
       <path d="M7 11v5c3 2 7 2 10 0v-5" />
     </>
   ),
+  networking: (
+    <>
+      <path d="M10 3h4v4h-4zM3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4z" />
+      <path d="M12 7v4M5 17v-3h14v3M12 11v6" />
+    </>
+  ),
+  systems: (
+    <>
+      <path d="M4 4h16v5H4zM4 11h16v5H4z" />
+      <path d="M7 6.5h1M7 13.5h1M11 6.5h6M11 13.5h6M8 16v4M16 16v4M5 20h14" />
+    </>
+  ),
   default: (
     <>
       <path d="M4 5h16v14H4z" />

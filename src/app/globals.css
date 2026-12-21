@@ -382,6 +382,74 @@ html.booting::before {
     background: var(--color-term-green);
   }
 
+  /* Projects explorer: cards and rows carry their primary discipline's
+     colour in --c (thin border, restrained glow on hover and focus). */
+  .proj-card {
+    border-color: color-mix(in srgb, var(--c) 48%, transparent);
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s,
+      background-color 0.2s;
+  }
+  .proj-card:hover,
+  .proj-card:focus-visible {
+    border-color: color-mix(in srgb, var(--c) 90%, transparent);
+    background-color: color-mix(in srgb, var(--c) 3%, var(--color-panel));
+    box-shadow: 0 0 18px -8px color-mix(in srgb, var(--c) 60%, transparent);
+  }
+  .proj-card:focus-visible,
+  .proj-row:focus-visible {
+    outline: 2px solid var(--c);
+    outline-offset: 2px;
+  }
+  .proj-row {
+    transition: background-color 0.2s;
+  }
+  .proj-row:hover {
+    background-color: color-mix(in srgb, var(--c) 5%, transparent);
+  }
+  .proj-tag {
+    border-color: color-mix(in srgb, var(--c) 65%, transparent);
+    color: var(--c);
+  }
+  .proj-check {
+    border-color: color-mix(in srgb, var(--c) 80%, transparent);
+  }
+  .proj-check:checked {
+    background: color-mix(in srgb, var(--c) 85%, transparent)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23080b0f' stroke-width='1.8'/%3E%3C/svg%3E")
+      center / 11px no-repeat;
+  }
+  .proj-check:focus-visible {
+    outline: 2px solid var(--c);
+    outline-offset: 2px;
+  }
+
+  /* Project window: architecture nodes and dashboard panels. */
+  .arch-node rect {
+    transition:
+      stroke 0.2s,
+      fill 0.2s,
+      opacity 0.2s;
+  }
+  .arch-node.is-selected rect {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 70%, transparent));
+  }
+  .arch-node:focus-visible {
+    outline: none;
+  }
+  .arch-node:focus-visible rect {
+    stroke-dasharray: 3 2;
+    stroke-width: 2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .proj-card,
+    .proj-row,
+    .arch-node rect {
+      transition: none;
+    }
+  }
+
   /* Desktop shortcuts sit directly on the wallpaper, as on a Linux desktop:
      a soft dark halo keeps glyphs and labels legible over any landscape
      without a permanent tile behind them. */

@@ -182,7 +182,7 @@ function restoredState(): WMState | null {
       // longer exists — the Editor closes, Files and Terminal open at ~.
       argOk: (app, arg) => {
         if (app === "editor" || app === "home" || app === "terminal") return arg.startsWith("/");
-        if (app === "projects") return /^[a-z0-9-]{1,80}$/.test(arg);
+        if (app === "projects" || app === "project") return /^[a-z0-9-]{1,80}$/.test(arg);
         return true;
       },
     }),
@@ -270,29 +270,50 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
 
   const act = useCallback((action: WMAction) => dispatch(action), []);
 
-  const launch = useCallback((app: AppId, options: LaunchOptions = {}) => {
+  const launch = useCallback(function launchApp(app: AppId, options: LaunchOptions = {}) {
+    // "Projects with a slug" (links, the terminal, search, saved desktops of
+    // earlier versions) opens that project's own window above the Projects
+    // Explorer, which opens first if it is not open yet.
+    if (app === "projects" && options.arg) {
+      if (!stateRef.current.windows.some((w) => w.app === "projects")) launchApp("projects");
+      launchApp("project", { ...options });
+      return;
+    }
     const def = apps[app];
     const vp = readViewport();
     const current = stateRef.current;
-    const existing = def.singleton ? current.windows.find((w) => w.app === def.id) : undefined;
+    const existing = def.singleton
+      ? current.windows.find((w) => w.app === def.id)
+      : def.perArg && options.arg !== undefined
+        ? current.windows.find((w) => w.app === def.id && w.arg === options.arg)
+        : undefined;
     // Same id scheme as the reducer's `open`, so the opener can be recorded
     // without waiting for the render. A re-launched singleton takes the new
     // opener, so focus returns to whatever launched it last.
     const id = existing ? existing.id : `${def.id}-${current.seq + 1}`;
     if (options.opener) openers.current.set(id, options.opener);
     const title = options.title ?? def.title;
-    dispatch({
-      type: "open",
-      app: def.id,
-      title,
-      size: def.size,
-      vp,
-      singleton: def.singleton,
-      compact: isCompact(vp),
-      arg: options.arg,
-      rect: options.rect ?? (def.fill && !existing ? fillRect(def.fill, vp) : undefined),
-    });
-    if (existing && options.title) dispatch({ type: "retitle", id, title });
+    const actions: WMAction[] = [
+      {
+        type: "open",
+        app: def.id,
+        title,
+        size: def.size,
+        vp,
+        singleton: def.singleton,
+        perArg: def.perArg,
+        compact: isCompact(vp),
+        arg: options.arg,
+        rect: options.rect ?? (def.fill && !existing ? fillRect(def.fill, vp) : undefined),
+      },
+      ...(existing && options.title ? [{ type: "retitle" as const, id, title }] : []),
+    ];
+    for (const a of actions) {
+      // Advance the ref with the same pure reducer, so a second launch in
+      // the same event (the explorer, then a project) sees the first one.
+      stateRef.current = reduce(stateRef.current, a);
+      dispatch(a);
+    }
     setLauncherOpen(false);
     setMenu(null);
   }, []);

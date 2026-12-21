@@ -67,8 +67,8 @@ export function Demos({ demos }: { demos: Demo[] }) {
                   </span>
                 ) : null}
               </p>
-              <p className="mt-1.5 font-sans text-[14.5px] font-medium text-fg">{d.label}</p>
-              {d.description ? <p className="mt-1 max-w-[36rem] font-sans text-[13px] leading-[1.55] text-fg/70">{d.description}</p> : null}
+              <p className="mt-1.5 text-[13px] font-semibold text-fg">{d.label}</p>
+              {d.description ? <p className="mt-1 max-w-[40rem] text-[11.5px] leading-[18px] text-fg/75">{d.description}</p> : null}
               {d.command ? <p className="mt-2 font-mono text-[12px] text-term-green/90">$ {d.command}</p> : null}
             </div>
             <button

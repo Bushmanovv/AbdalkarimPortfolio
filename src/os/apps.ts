@@ -32,7 +32,8 @@ export type AppId =
   | "games"
   | "snake"
   | "mines"
-  | "engineering";
+  | "engineering"
+  | "project";
 
 export type AppAccent = "green" | "cyan" | "purple" | "yellow" | "neutral";
 
@@ -63,6 +64,8 @@ export interface AppDefinition {
   hidden?: boolean;
   /** Focus the open window instead of starting a second instance. */
   singleton: boolean;
+  /** One window per launch argument (a project window per project). */
+  perArg?: boolean;
   /** Standalone page with the same content — crawlable, shareable, and the
    *  no-JavaScript fallback for the desktop icon's link. */
   href?: string;
@@ -123,11 +126,29 @@ export const apps: Record<AppId, AppDefinition> = {
     status: "ready",
     keywords: ["about", "whoami", "bio", "biography", "languages", "philosophy"],
   },
+  project: {
+    id: "project",
+    title: "Project",
+    accent: "green",
+    size: { w: 1100, h: 760 },
+    // One case study, opened by the Projects Explorer above itself.
+    fill: { w: 0.76, h: 0.93, x: 0.96, y: 0.2 },
+    hidden: true,
+    singleton: false,
+    perArg: true,
+    summary: "Project case study",
+    status: "ready",
+    keywords: [],
+  },
   projects: {
     id: "projects",
     title: "Projects",
     accent: "cyan",
-    size: { w: 920, h: 620 },
+    size: { w: 1220, h: 740 },
+    // The Projects Explorer reference: 84 % × 89 % of the desktop, clear of
+    // the icon columns.
+    fill: { w: 0.84, h: 0.89, x: 0.92, y: 0.3 },
+    layout: 2,
     singleton: true,
     href: "/projects",
     summary: "Featured systems and lab projects",

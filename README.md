@@ -21,7 +21,7 @@ Tailwind CSS 4 · three.js · [ascii.rest](https://www.npmjs.com/package/ascii.r
 | **Desktop shell** | Boot sequence, top bar, taskbar, four workspaces (Alt+1–4), launcher (⌘K), context menus. Desktop icons sit in two fixed columns. |
 | **Windows** | Drag, resize, snap, maximise and minimise. On phones every window opens full screen, with a back button. |
 | **Welcome** | An identity screen: the crane logo, `whoami`, name, title and two ways in. |
-| **Projects** | A visual gallery of selected work, filterable by area, plus a compact *Labs and experiments* list. Each project opens a case study built only from the data that exists. |
+| **Projects** | A Projects Explorer: collections, combinable discipline and status filters, live stats, search, sorting and grid or list view. Each project opens its own case-study window (overview dashboard, interactive architecture with a component inspector, approach, specifications, results, media, challenges, resources), built only from the data that exists. |
 | **About · Experience · Education · Skills · Contact · Resume** | The portfolio sections, rendered from `src/data/`. |
 | **Files · Text Editor · Terminal** | One virtual file system shared by all three. The terminal supports pipes, `;` `&&` `\|\|`, `>` `>>`, and `grep` `wc` `head` `tail` `sort`. It never evaluates code and never touches the real machine. |
 | **Games** | Snake and Mines. |

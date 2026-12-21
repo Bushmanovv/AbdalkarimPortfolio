@@ -18,12 +18,16 @@
  */
 import type {
   ArchitectureDiagram,
+  Challenge,
   Demo,
   DiagramEdge,
   DiagramNode,
   MediaItem,
+  Metric,
   Project,
   Resource,
+  ResultChart,
+  Spec,
 } from "../types/index.ts";
 import { isAppId } from "./apps.ts";
 import { galleryView, type GalleryFilterId } from "./project-gallery.ts";
@@ -74,6 +78,88 @@ export function diagramOf(p: Project): ArchitectureDiagram | null {
     });
   });
   return { layout: "horizontal", nodes, edges, caption: p.architecture?.caption };
+}
+
+/**
+ * The diagram as visitors see it: a connection marked `review` is inferred
+ * rather than stated, so it is left out (review mode draws it, flagged).
+ */
+export function publicDiagram(d: ArchitectureDiagram): ArchitectureDiagram {
+  return d.edges.some((e) => e.review) ? { ...d, edges: d.edges.filter((e) => !e.review) } : d;
+}
+
+/**
+ * The overview's compact diagram: each group becomes one node (the
+ * Raspberry Pi with its processing stages inside), carrying its members'
+ * technologies, configuration and details for the inspector. Positions are
+ * recomputed as one main chain; a source that only feeds a node already on
+ * the chain (a phone editing settings) sits beside it.
+ */
+export function collapseGroups(d: ArchitectureDiagram): ArchitectureDiagram {
+  if (!d.groups?.length) return d;
+  const groupOf = new Map(d.nodes.filter((n) => n.group).map((n) => [n.id, n.group!]));
+  const nodes: DiagramNode[] = [];
+  for (const n of d.nodes) {
+    if (!n.group) {
+      nodes.push({ ...n, at: undefined });
+      continue;
+    }
+    if (nodes.some((x) => x.id === n.group)) continue;
+    const members = d.nodes.filter((m) => m.group === n.group);
+    const label = d.groups.find((g) => g.id === n.group)?.label ?? n.group;
+    nodes.push({
+      id: n.group,
+      label,
+      detail: `${members.length} processing stages`,
+      kind: "stage",
+      description: `Hosts ${members.map((m) => m.label.toLowerCase()).join(" → ")}.`,
+      tech: [...new Set(members.flatMap((m) => m.tech ?? []))],
+      config: members.flatMap((m) => m.config ?? []),
+      details: [...members.map((m) => (m.detail ? `${m.label} — ${m.detail}` : m.label)), ...members.flatMap((m) => m.details ?? [])],
+    });
+  }
+  const seen = new Set<string>();
+  const edges: DiagramEdge[] = [];
+  for (const e of d.edges) {
+    const from = groupOf.get(e.from) ?? e.from;
+    const to = groupOf.get(e.to) ?? e.to;
+    if (from === to || seen.has(`${from}>${to}`)) continue;
+    seen.add(`${from}>${to}`);
+    edges.push({ ...e, from, to });
+  }
+  // Ranks along the main chain; side sources take their target's rank.
+  const incoming = (id: string) => edges.filter((e) => e.to === id);
+  const side = new Set(
+    nodes
+      .filter((n) => {
+        const out = edges.filter((e) => e.from === n.id);
+        return !incoming(n.id).length && out.length === 1 && incoming(out[0].to).length > 1;
+      })
+      .map((n) => n.id),
+  );
+  const chainEdges = edges.filter((e) => !side.has(e.from));
+  const rank = new Map(nodes.map((n) => [n.id, 0]));
+  for (let pass = 0; pass < nodes.length; pass++) {
+    let changed = false;
+    for (const e of chainEdges) {
+      const r = rank.get(e.from)! + 1;
+      if (r > rank.get(e.to)! && r < nodes.length) {
+        rank.set(e.to, r);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  for (const id of side) rank.set(id, rank.get(edges.find((e) => e.from === id)!.to)!);
+  const used = new Set<string>();
+  const placed = nodes.map((n) => {
+    const col = rank.get(n.id)!;
+    let row = side.has(n.id) ? 1 : 0;
+    while (used.has(`${col},${row}`)) row++;
+    used.add(`${col},${row}`);
+    return { ...n, at: [col, row] as [number, number] };
+  });
+  return { ...d, groups: [], nodes: placed, edges };
 }
 
 export interface PlacedNode {
@@ -180,7 +266,6 @@ export function demosOf(p: Project): Demo[] {
 
 export type SectionId =
   | "overview"
-  | "problem"
   | "architecture"
   | "approach"
   | "specifications"
@@ -191,7 +276,6 @@ export type SectionId =
 
 export const SECTION_LABELS: Record<SectionId, string> = {
   overview: "Overview",
-  problem: "Problem",
   architecture: "Architecture",
   approach: "Approach",
   specifications: "Specifications",
@@ -206,19 +290,69 @@ export interface SectionOptions {
   review?: boolean;
 }
 
-/** The case-study sections this project has content for, in reading order. */
+/**
+ * The case study's tabs, in order. Overview is the project's dashboard and
+ * is always there; every other tab exists only when its data does. The
+ * Problem text has no tab of its own: it opens the Overview and the
+ * Approach.
+ */
 export function sectionsOf(p: Project, o: SectionOptions = {}): SectionId[] {
   const has = (x?: unknown[]) => !!x && x.length > 0;
-  const out: SectionId[] = [];
-  if (has(p.overview)) out.push("overview");
-  if (has(p.problem)) out.push("problem");
+  const out: SectionId[] = ["overview"];
   if (diagramOf(p) || o.review) out.push("architecture");
-  if (has(p.solution) || has(p.sections) || has(p.features)) out.push("approach");
+  if (has(p.problem) || has(p.solution) || has(p.sections) || has(p.features)) out.push("approach");
   if (has(p.specs) || has(p.technologies) || p.role) out.push("specifications");
-  if (has(p.metrics) || has(p.results)) out.push("results");
+  if (metricsFor(p, !!o.review).length || has(p.results) || chartsFor(p, !!o.review).length) out.push("results");
   if (mediaOf(p).length || demosOf(p).length || o.review) out.push("media");
   if (has(p.challenges)) out.push("challenges");
-  if (resourcesOf(p).length) out.push("resources");
+  if (resourcesOf(p).length || (o.review && missingResources(p).length)) out.push("resources");
+  return out;
+}
+
+/* ─────────────────────────────────────────────── verified content only ── */
+
+/**
+ * Metrics a visitor may see: an unconfirmed figure (`review`) is never
+ * published as fact. Review mode shows every metric, flagged.
+ */
+export function metricsFor(p: Project, review: boolean): Metric[] {
+  return (p.metrics ?? []).filter((m) => review || !m.review);
+}
+
+export function chartsFor(p: Project, review: boolean): ResultChart[] {
+  return (p.charts ?? []).filter((c) => c.bars.length && (review || !c.review));
+}
+
+/**
+ * The overview's "Key details": specs marked `key`, otherwise the first
+ * specs, otherwise the publishable metrics.
+ */
+export function keyDetails(p: Project, review = false, max = 5): Spec[] {
+  const specs = p.specs ?? [];
+  const keyed = specs.filter((s) => s.key);
+  if (keyed.length) return keyed.slice(0, max);
+  if (specs.length) return specs.slice(0, max);
+  return metricsFor(p, review)
+    .slice(0, max)
+    .map((m) => ({ label: m.label, value: m.value }));
+}
+
+/** A challenge as one sentence block (string challenges unchanged). */
+export function challengeText(c: string | Challenge): string {
+  return typeof c === "string" ? c : [c.problem, c.decision, c.outcome].filter(Boolean).join(" ");
+}
+
+/** Short form for the overview: the first sentence. */
+export function firstSentence(text: string): string {
+  const m = /^(.+?[.!?])(\s|$)/.exec(text.replace(/`/g, ""));
+  return (m ? m[1] : text).trim();
+}
+
+/** Resources the project mentions but cannot link yet (review mode only). */
+export function missingResources(p: Project): string[] {
+  const out: string[] = [];
+  if (p.report === "") out.push("Project report (file not available)");
+  if (p.github === "") out.push("Source repository (not public)");
   return out;
 }
 
@@ -247,6 +381,24 @@ export function neighbours(
   return { prev: order[(i - 1 + order.length) % order.length], next: order[(i + 1) % order.length] };
 }
 
+/**
+ * Previous and next around `slug` in an explicit order (the explorer's
+ * current, filtered and sorted list). Falls back to the published data
+ * order when the project is not in it. Wraps.
+ */
+export function neighboursIn(
+  list: readonly Project[],
+  order: readonly string[],
+  slug: string,
+): { prev: Project | null; next: Project | null } {
+  const pub = list.filter((p) => !p.draft);
+  let seq = order.map((s) => pub.find((p) => p.slug === s)).filter((p): p is Project => !!p);
+  if (!seq.some((p) => p.slug === slug)) seq = pub;
+  const i = seq.findIndex((p) => p.slug === slug);
+  if (i < 0 || seq.length < 2) return { prev: null, next: null };
+  return { prev: seq[(i - 1 + seq.length) % seq.length], next: seq[(i + 1) % seq.length] };
+}
+
 /** "PROJECT_01"… — a stable identifier from the project's place in the data. */
 export function projectCode(list: readonly Project[], slug: string): string {
   const i = list.filter((p) => !p.draft).findIndex((p) => p.slug === slug);
@@ -273,6 +425,8 @@ export function auditProject(p: Project): AuditItem[] {
   if (!diagramOf(p)) add("diagram", "No architecture data for a diagram.");
   if (!p.overview?.length) add("overview", "No overview text.");
   if (!p.github) add("repository", "No public repository link.");
+  if (!p.specs?.length) add("specs", "No technical specifications.");
+  if (!p.metrics?.length && !p.results?.length) add("results", "No results or measurements.");
   if (!demosOf(p).length && !p.demo) add("demo", "No demonstration registered.");
   if (!p.year) add("dates", "No dates.");
   if (p.status && p.status !== "completed" && !p.statusNote) add("status", "Unfinished, but no status note.");

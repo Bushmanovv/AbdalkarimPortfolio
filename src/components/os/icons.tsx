@@ -34,7 +34,22 @@ type Glyph =
   | "chip"
   | "circuit"
   | "book"
-  | "arrow-ne";
+  | "arrow-ne"
+  | "star"
+  | "flask"
+  | "rocket"
+  | "list"
+  | "tiles"
+  | "check"
+  | "hourglass"
+  | "square"
+  | "warning"
+  | "layers"
+  | "github"
+  | "database"
+  | "link"
+  | "pulse"
+  | "sliders";
 
 const paths: Record<Glyph, React.ReactNode> = {
   welcome: (
@@ -59,6 +74,11 @@ const paths: Record<Glyph, React.ReactNode> = {
     <>
       <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z" />
       <path d="M13 16.5h7M16.5 13v7" />
+    </>
+  ),
+  project: (
+    <>
+      <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
     </>
   ),
   experience: (
@@ -234,6 +254,55 @@ const paths: Record<Glyph, React.ReactNode> = {
     </>
   ),
   "arrow-ne": <path d="M7 17L17 7M9 7h8v8" />,
+  star: <path d="M12 3.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.8l6.1-.7z" />,
+  flask: (
+    <>
+      <path d="M9 3h6M10 3v6l-5.5 9.5A1.6 1.6 0 0 0 5.9 21h12.2a1.6 1.6 0 0 0 1.4-2.5L14 9V3" />
+      <path d="M7.5 15h9" />
+    </>
+  ),
+  rocket: (
+    <>
+      <path d="M14 4c3-1 6-1 6-1s0 3-1 6l-6 6-4-4z" />
+      <path d="M9 11l-4 1-2 3 4 1M13 15l-1 4-3 2-1-4M15 8.5h.01" />
+    </>
+  ),
+  list: <path d="M8 6h13M8 12h13M8 18h13M3.5 6h1M3.5 12h1M3.5 18h1" />,
+  tiles: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
+  check: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M8 12.2l2.7 2.6L16 9.5" />
+    </>
+  ),
+  hourglass: <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" />,
+  square: <path d="M5 5h14v14H5z" />,
+  warning: (
+    <>
+      <path d="M12 3.5L21.5 20h-19z" />
+      <path d="M12 10v4.5M12 17v.01" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="M12 3l9 5-9 5-9-5z" />
+      <path d="M3 13l9 5 9-5" />
+    </>
+  ),
+  github: (
+    <>
+      <path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.7 11.7 0 0 0-6.2 0C6.6 2.8 5.6 3.1 5.6 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.2 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />
+    </>
+  ),
+  database: (
+    <>
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="2.5" />
+      <path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5" />
+    </>
+  ),
+  link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
+  pulse: <path d="M3 12h4l2-6 4 12 2-6h6" />,
+  sliders: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" />,
 };
 
 export function OsIcon({

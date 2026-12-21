@@ -59,7 +59,7 @@ export interface PortfolioData {
     overview?: string[];
     features?: string[];
     results?: string[];
-    metrics?: { value: string; label: string }[];
+    metrics?: { value: string; label: string; review?: string }[];
     technologies: string[];
     github?: string;
   }[];
@@ -192,7 +192,9 @@ function projectMarkdown(p: PortfolioData["projects"][number]): string {
   if (p.overview?.length) parts.push("", "## Overview", "", p.overview.join("\n\n"));
   if (p.features?.length) parts.push("", "## Features", "", bullets(p.features));
   if (p.results?.length) parts.push("", "## Results", "", bullets(p.results));
-  if (p.metrics?.length) parts.push("", "## Metrics", "", p.metrics.map((m) => `- ${m.value} — ${m.label}`).join("\n"));
+  // Unconfirmed figures (`review`) are never published as fact.
+  const metrics = p.metrics?.filter((m) => !m.review) ?? [];
+  if (metrics.length) parts.push("", "## Metrics", "", metrics.map((m) => `- ${m.value} — ${m.label}`).join("\n"));
   parts.push("", "## Stack", "", p.technologies.join(", "));
   if (p.github) parts.push("", `Source: ${p.github}`);
   parts.push("", `Open in Projects: open ~/projects/${p.slug}.md`);

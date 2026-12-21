@@ -1,4 +1,5 @@
 import { disciplineById } from "@/data/engineering";
+import { projectPath } from "@/os/project-explorer";
 import { apps, type AppAccent, type AppId } from "@/os/apps";
 
 import type { Glyph } from "./icons";
@@ -24,6 +25,9 @@ export function windowChrome(app: string, arg?: string): WindowChrome {
     const d = disciplineById(arg);
     if (d) return { icon: d.icon, accent: d.accent, path: d.path, frame: d.accent };
     return { icon: "engineering", accent: def.accent, path: "~/about", frame: def.accent };
+  }
+  if (app === "project") {
+    return { icon: "project", accent: "green", path: arg ? projectPath(arg) : "~/projects", frame: "green" };
   }
   return {
     icon: def?.id ?? "welcome",

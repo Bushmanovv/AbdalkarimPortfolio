@@ -97,6 +97,8 @@ export type WMAction =
       vp: Viewport;
       /** Re-focus an existing window of this app instead of opening another. */
       singleton?: boolean;
+      /** One window per argument: re-focus the window already showing it. */
+      perArg?: boolean;
       /** Phone-sized screens: open maximised, never floating. */
       compact?: boolean;
       /** Let CSS centre it (first paint, before the viewport is known). */
@@ -293,6 +295,10 @@ function raise(state: WMState, id: string, patch: Partial<WindowState> = {}): WM
 export function reduce(state: WMState, action: WMAction): WMState {
   switch (action.type) {
     case "open": {
+      if (action.perArg && action.arg !== undefined) {
+        const same = state.windows.find((w) => w.app === action.app && w.arg === action.arg);
+        if (same) return raise(state, same.id);
+      }
       if (action.singleton) {
         const existing = state.windows.find((w) => w.app === action.app);
         if (existing) {

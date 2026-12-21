@@ -12,6 +12,7 @@ import { TechTagList } from "@/components/ui/TechTag";
 import { profile } from "@/data/profile";
 import { domainAccent, pad } from "@/lib/utils";
 import { asset } from "@/lib/site";
+import { challengeText, metricsFor } from "@/os/project-model";
 import type { Project, ProjectStatus } from "@/types";
 
 interface CaseEntry {
@@ -142,7 +143,7 @@ export function ProjectDetail({ project }: { project: Project }) {
       ? [
           {
             title: "ENGINEERING CHALLENGES",
-            content: <Bullets items={project.challenges} />,
+            content: <Bullets items={project.challenges.map(challengeText)} />,
           },
         ]
       : []),
@@ -263,8 +264,8 @@ export function ProjectDetail({ project }: { project: Project }) {
           ))}
       </dl>
 
-      {project.metrics?.length ? (
-        <ProjectMetrics metrics={project.metrics} accent={accent} className="mt-4" />
+      {metricsFor(project, false).length ? (
+        <ProjectMetrics metrics={metricsFor(project, false)} accent={accent} className="mt-4" />
       ) : null}
 
       {links.length > 0 ? (

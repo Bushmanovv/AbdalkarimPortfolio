@@ -27,7 +27,8 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const featured = variant === "featured";
   const accent = domainAccent(project.category[0] ?? "");
-  const headlineMetric = project.metrics?.[0];
+  // Unconfirmed figures (`review`) are never published as fact.
+  const headlineMetric = project.metrics?.find((m) => !m.review);
   const status = project.status ?? "completed";
 
   return (
