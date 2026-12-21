@@ -296,6 +296,92 @@ html.booting::before {
     z-index: 20;
   }
 
+  /* A window that belongs to one accent (the engineering detail window):
+     border in the accent, a soft glow, and the top hairline in the accent. */
+  .os-window-accent {
+    border-color: color-mix(in srgb, var(--win-accent) 70%, transparent) !important;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--win-accent) 18%, transparent),
+      0 0 22px -4px color-mix(in srgb, var(--win-accent) 35%, transparent),
+      0 28px 70px -24px rgb(0 0 0 / 0.8);
+  }
+
+  .os-window-accent.os-window-focused::before {
+    background: color-mix(in srgb, var(--win-accent) 70%, transparent);
+  }
+
+  /* ABOUT ME — engineering map nodes (components/os/apps/about). A chamfered
+     accent frame (outer clip) around a dark face (inner clip, 1px in). The
+     glow sits on the unclipped wrapper, so the clip does not cut it off. */
+  .map-node {
+    --cut: 6px;
+    transition: filter 150ms ease-out;
+  }
+
+  .map-node-frame,
+  .map-node-face {
+    clip-path: polygon(
+      var(--cut) 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      var(--cut) 100%,
+      0 calc(100% - var(--cut)),
+      0 var(--cut)
+    );
+  }
+
+  .map-node-frame {
+    height: 100%;
+    padding: 1px;
+    background: color-mix(in srgb, var(--acc) 82%, transparent);
+    transition: background-color 150ms ease-out;
+  }
+
+  .map-node-face {
+    --cut: 5.6px;
+    position: relative;
+    display: flex;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--acc) 5%, #0a0f14);
+    transition: background-color 150ms ease-out;
+  }
+
+  .map-node.is-hovered .map-node-frame,
+  .map-node.is-selected .map-node-frame {
+    background: var(--acc);
+  }
+
+  .map-node.is-hovered .map-node-face {
+    background: color-mix(in srgb, var(--acc) 10%, #0a0f14);
+  }
+
+  .map-node.is-selected {
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--acc) 55%, transparent));
+  }
+
+  .map-node.is-selected .map-node-face {
+    background: color-mix(in srgb, var(--acc) 12%, #0a0f14);
+  }
+
+  .map-node:has(:focus-visible) {
+    outline: 1px dashed var(--acc);
+    outline-offset: 3px;
+  }
+
+  /* Language proficiency: equal segments, lit up to the level. */
+  .lang-seg {
+    height: 10px;
+    background: color-mix(in srgb, var(--color-term-green) 14%, transparent);
+  }
+
+  .lang-seg.is-on {
+    background: var(--color-term-green);
+  }
+
   /* Desktop shortcuts sit directly on the wallpaper, as on a Linux desktop:
      a soft dark halo keeps glyphs and labels legible over any landscape
      without a permanent tile behind them. */

@@ -20,6 +20,8 @@ const loaders = {
   home: () => import("./apps/FilesApp"),
   editor: () => import("./apps/EditorApp"),
   sections: () => import("./apps/SectionApps"),
+  about: () => import("./apps/about/AboutApp").then((m) => ({ default: m.AboutApp })),
+  engineering: () => import("./apps/about/EngineeringDetail"),
   workshop: () => import("./apps/WorkshopApp"),
   games: () => import("./apps/GamesApp"),
   projects: () => import("./apps/projects/ProjectsApp"),
@@ -38,9 +40,10 @@ const GamesApp = lazy(loaders.games);
 const SnakeApp = lazy(loaders.snake);
 const MinesApp = lazy(loaders.mines);
 const ProjectsApp = lazy(loaders.projects);
-const section = (name: "AboutApp" | "ContactApp" | "EducationApp" | "ExperienceApp" | "SkillsApp") =>
+const section = (name: "ContactApp" | "EducationApp" | "ExperienceApp" | "SkillsApp") =>
   lazy(() => loaders.sections().then((m) => ({ default: m[name] })));
-const AboutApp = section("AboutApp");
+const AboutApp = lazy(loaders.about);
+const EngineeringDetail = lazy(loaders.engineering);
 const ContactApp = section("ContactApp");
 const EducationApp = section("EducationApp");
 const ExperienceApp = section("ExperienceApp");
@@ -76,6 +79,8 @@ function body(app: AppId) {
       return <SnakeApp />;
     case "mines":
       return <MinesApp />;
+    case "engineering":
+      return <EngineeringDetail />;
     default:
       return apps[app].status === "planned" ? <PendingApp app={app} /> : null;
   }

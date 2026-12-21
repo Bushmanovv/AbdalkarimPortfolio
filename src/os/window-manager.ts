@@ -102,6 +102,9 @@ export type WMAction =
       /** Let CSS centre it (first paint, before the viewport is known). */
       centered?: boolean;
       arg?: string;
+      /** Explicit placement (kept inside the usable area). A singleton that
+       *  is already open in normal mode moves there too. */
+      rect?: Rect;
     }
   | { type: "close"; id: string }
   | { type: "retitle"; id: string; title: string }
@@ -203,6 +206,43 @@ export function placeWindow(size: Size, vp: Viewport, openCount: number): Rect {
   );
 }
 
+/** Share of the usable area a window prefers, and where the leftover space
+ *  goes (0 = all after the window, 1 = all before it). */
+export interface Fill {
+  w: number;
+  h: number;
+  x?: number;
+  y?: number;
+}
+
+/** A window sized as a share of the usable area (e.g. About Me, 86 % × 88 %). */
+export function fillRect(fill: Fill, vp: Viewport): Rect {
+  const a = usableArea(vp);
+  const w = Math.round(a.w * fill.w);
+  const h = Math.round(a.h * fill.h);
+  return clampRect(
+    { x: a.x + Math.round((a.w - w) * (fill.x ?? 0.5)), y: a.y + Math.round((a.h - h) * (fill.y ?? 0.5)), w, h },
+    vp,
+  );
+}
+
+/**
+ * A small window placed beside an anchor (a button inside another window):
+ * to its right if that fits inside `within`, else to its left, else centred
+ * in `within`. Vertically around the anchor (see `bias`), kept inside `within`.
+ */
+export function placeNear(anchor: Rect, within: Rect, size: Size, vp: Viewport, gap = 12, bias = 0.5): Rect {
+  const w = Math.min(size.w, within.w);
+  const h = Math.min(size.h, within.h);
+  let x: number;
+  if (anchor.x + anchor.w + gap + w <= within.x + within.w) x = anchor.x + anchor.w + gap;
+  else if (anchor.x - gap - w >= within.x) x = anchor.x - gap - w;
+  else x = within.x + Math.round((within.w - w) / 2);
+  // `bias`: share of the window above the anchor's centre line.
+  const y = clamp(Math.round(anchor.y + anchor.h / 2 - h * bias), within.y, within.y + within.h - h);
+  return clampRect({ x, y, w, h }, vp);
+}
+
 /** Edge-snap target for a pointer at (px, py) while dragging, if any. */
 export function snapTarget(px: number, py: number, vp: Viewport, edge = 10): WindowMode | null {
   if (isCompact(vp)) return null;
@@ -258,14 +298,18 @@ export function reduce(state: WMState, action: WMAction): WMState {
         if (existing) {
           // The launch argument always follows the latest launch: no
           // argument means the app's default view (e.g. Projects' index).
-          return raise(state, existing.id, { arg: action.arg });
+          const move = action.rect && existing.mode === "normal" && !action.compact;
+          return raise(state, existing.id, {
+            arg: action.arg,
+            ...(move ? { rect: clampRect(action.rect!, action.vp), centered: false } : {}),
+          });
         }
       }
       const seq = state.seq + 1;
       const zTop = state.zTop + 1;
       const id = `${action.app}-${seq}`;
       const onWorkspace = state.windows.filter((w) => w.workspace === state.workspace).length;
-      const rect = placeWindow(action.size, action.vp, onWorkspace);
+      const rect = action.rect ? clampRect(action.rect, action.vp) : placeWindow(action.size, action.vp, onWorkspace);
       const win: WindowState = {
         id,
         app: action.app,

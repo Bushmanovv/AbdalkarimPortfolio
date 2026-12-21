@@ -26,7 +26,15 @@ type Glyph =
   | "file-text"
   | "up"
   | "save"
-  | "play";
+  | "play"
+  | "shield"
+  | "server"
+  | "code"
+  | "brain"
+  | "chip"
+  | "circuit"
+  | "book"
+  | "arrow-ne";
 
 const paths: Record<Glyph, React.ReactNode> = {
   welcome: (
@@ -179,6 +187,53 @@ const paths: Record<Glyph, React.ReactNode> = {
   external: <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />,
   download: <path d="M12 4v11M7 10l5 5 5-5M4 20h16" />,
   chevron: <path d="M9 6l6 6-6 6" />,
+  engineering: (
+    <>
+      <path d="M9.5 10h5v4h-5z" />
+      <path d="M12 10V5M12 14v5M9.5 12H5M14.5 12H19" />
+      <path d="M10 3h4v2h-4zM10 19h4v2h-4zM3 11h2v2H3zM19 11h2v2h-2z" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
+      <path d="M12 7v10" />
+    </>
+  ),
+  server: (
+    <>
+      <path d="M4 4h16v6H4zM4 14h16v6H4z" />
+      <path d="M7 7h2M7 17h2" />
+    </>
+  ),
+  code: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
+  brain: (
+    <>
+      <path d="M12 5v14" />
+      <path d="M12 5a3 3 0 0 0-5.5 1.5A3 3 0 0 0 4 10a3 3 0 0 0 1 5 3 3 0 0 0 3 4h4" />
+      <path d="M12 5a3 3 0 0 1 5.5 1.5A3 3 0 0 1 20 10a3 3 0 0 1-1 5 3 3 0 0 1-3 4h-4" />
+    </>
+  ),
+  chip: (
+    <>
+      <path d="M7 7h10v10H7z" />
+      <path d="M10 10h4v4h-4z" />
+      <path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" />
+    </>
+  ),
+  circuit: (
+    <>
+      <path d="M4 12h5l2-4h2l2 4h5" />
+      <path d="M4 18h4l2-2h4l2 2h4M4 6h16" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M3 5h6a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H3z" />
+      <path d="M21 5h-6a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H21z" />
+    </>
+  ),
+  "arrow-ne": <path d="M7 17L17 7M9 7h8v8" />,
 };
 
 export function OsIcon({

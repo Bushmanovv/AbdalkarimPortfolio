@@ -31,7 +31,8 @@ export type AppId =
   | "editor"
   | "games"
   | "snake"
-  | "mines";
+  | "mines"
+  | "engineering";
 
 export type AppAccent = "green" | "cyan" | "purple" | "yellow" | "neutral";
 
@@ -54,6 +55,12 @@ export interface AppDefinition {
    *  a size saved from an earlier visit would show the new layout badly:
    *  saved windows of an older revision reopen at the new default size. */
   layout?: number;
+  /** Size as a share of the usable area instead of `size` (which stays the
+   *  floor-of-sanity fallback). See window-manager `fillRect`. */
+  fill?: { w: number; h: number; x?: number; y?: number };
+  /** Opened only by another app (with an argument): not listed in the
+   *  launcher or search. */
+  hidden?: boolean;
   /** Focus the open window instead of starting a second instance. */
   singleton: boolean;
   /** Standalone page with the same content — crawlable, shareable, and the
@@ -104,10 +111,15 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "about",
     title: "About Me",
     accent: "green",
-    size: { w: 820, h: 600 },
+    size: { w: 1240, h: 740 },
+    // 86 % × 88 % of the desktop, leftover space almost all left of the
+    // window (clear of the icon columns) and mostly below it — the approved
+    // reference.
+    fill: { w: 0.86, h: 0.88, x: 0.92, y: 0.3 },
+    layout: 2,
     singleton: true,
     href: "/about",
-    summary: "Biography, engineering philosophy, languages",
+    summary: "Identity, engineering map, languages",
     status: "ready",
     keywords: ["about", "whoami", "bio", "biography", "languages", "philosophy"],
   },
@@ -237,6 +249,18 @@ export const apps: Record<AppId, AppDefinition> = {
     status: "ready",
     keywords: ["snake", "game", "games", "play", "arcade", "fun"],
   },
+  engineering: {
+    id: "engineering",
+    title: "Engineering",
+    accent: "cyan",
+    // Height is fitted to the content once it renders.
+    size: { w: 460, h: 520 },
+    singleton: true,
+    hidden: true,
+    summary: "One engineering discipline from the About Me map",
+    status: "ready",
+    keywords: [],
+  },
   mines: {
     id: "mines",
     title: "Mines",
@@ -268,7 +292,7 @@ export const gameApps: readonly AppId[] = ["snake", "mines"];
 /** Taskbar quick-launch pins. */
 export const pinnedApps: AppId[] = ["home", "terminal", "projects", "resume"];
 
-export const appList: AppDefinition[] = Object.values(apps);
+export const appList: AppDefinition[] = Object.values(apps).filter((a) => !a.hidden);
 
 export function isAppId(value: string): value is AppId {
   return Object.prototype.hasOwnProperty.call(apps, value);

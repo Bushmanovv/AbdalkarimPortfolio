@@ -21,6 +21,7 @@ import type { ResetScope } from "@/os/shell";
 import {
   COMPACT_BREAKPOINT,
   emptyState,
+  fillRect,
   isCompact,
   reduce,
   type Rect,
@@ -80,6 +81,10 @@ export interface LaunchOptions {
   arg?: string;
   /** Element that launched the app — focus returns to it on close. */
   opener?: Element | null;
+  /** Explicit placement (e.g. beside the control that opened it). */
+  rect?: Rect;
+  /** Window title, when it depends on the argument. */
+  title?: string;
 }
 
 interface DesktopContextValue {
@@ -269,20 +274,25 @@ export function DesktopProvider({ children }: { children: ReactNode }) {
     const def = apps[app];
     const vp = readViewport();
     const current = stateRef.current;
-    const reused = def.singleton && current.windows.some((w) => w.app === def.id);
+    const existing = def.singleton ? current.windows.find((w) => w.app === def.id) : undefined;
     // Same id scheme as the reducer's `open`, so the opener can be recorded
-    // without waiting for the render.
-    if (!reused && options.opener) openers.current.set(`${def.id}-${current.seq + 1}`, options.opener);
+    // without waiting for the render. A re-launched singleton takes the new
+    // opener, so focus returns to whatever launched it last.
+    const id = existing ? existing.id : `${def.id}-${current.seq + 1}`;
+    if (options.opener) openers.current.set(id, options.opener);
+    const title = options.title ?? def.title;
     dispatch({
       type: "open",
       app: def.id,
-      title: def.title,
+      title,
       size: def.size,
       vp,
       singleton: def.singleton,
       compact: isCompact(vp),
       arg: options.arg,
+      rect: options.rect ?? (def.fill && !existing ? fillRect(def.fill, vp) : undefined),
     });
+    if (existing && options.title) dispatch({ type: "retitle", id, title });
     setLauncherOpen(false);
     setMenu(null);
   }, []);

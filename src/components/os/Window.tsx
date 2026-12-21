@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { apps, type AppId } from "@/os/apps";
+import type { AppId } from "@/os/apps";
 import {
   MIN_H,
   MIN_W,
@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { appForPath } from "@/os/routes";
 
 import { useDesktop } from "./DesktopProvider";
+import { windowChrome } from "./window-chrome";
 import { OsIcon } from "./icons";
 import { WindowContext } from "./window-context";
 
@@ -108,7 +109,7 @@ const WindowContent = memo(function WindowContent({ children }: { children: Reac
 export function AppWindow({ win, children }: { win: WindowState; children: ReactNode }) {
   const desktop = useDesktop();
   const { compact, state } = desktop;
-  const def = apps[win.app as AppId];
+  const chrome = windowChrome(win.app, win.arg);
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
   const [snapPreview, setSnapPreview] = useState<WindowMode | null>(null);
@@ -295,8 +296,10 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
           "os-window pointer-events-auto absolute flex flex-col overflow-hidden border bg-panel outline-none",
           focused ? "os-window-focused border-line-strong" : "border-line",
           compact && "os-window-compact",
+          chrome.frame && "os-window-accent",
         )}
         style={{
+          ...(chrome.frame ? ({ "--win-accent": `var(--color-term-${chrome.frame === "neutral" ? "green" : chrome.frame})` } as CSSProperties) : null),
           // On a phone every window fills the space between the bars — the
           // first-paint Welcome window included, once the client knows.
           ...frameStyle(compact ? { ...win, mode: "maximized", centered: false } : win),
@@ -336,16 +339,16 @@ export function AppWindow({ win, children }: { win: WindowState; children: React
               floating ? "cursor-default" : "",
             )}
           >
-            <OsIcon name={def?.id ?? "welcome"} size={14} className={cn("shrink-0", accentText[def?.accent ?? "neutral"])} />
+            <OsIcon name={chrome.icon} size={14} className={cn("shrink-0", accentText[chrome.accent])} />
             <span
               id={titleId}
               className={cn("truncate font-mono text-[12px] tracking-wide", focused ? "text-fg" : "text-fg-muted")}
             >
               {win.title}
             </span>
-            {def?.href && def.href !== "/" ? (
+            {chrome.path ? (
               <span aria-hidden="true" className="hidden truncate font-mono text-[11px] text-fg-muted/70 sm:inline">
-                ~{def.href}
+                {chrome.path}
               </span>
             ) : null}
           </div>
