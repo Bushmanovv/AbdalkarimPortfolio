@@ -11,8 +11,10 @@ import type { ExperienceItem } from "@/types";
  * Logos: put the official file in public/experience/ and set `logo`:
  *   bank-of-palestine-logo.webp, progineer-technologies-logo.webp,
  *   orion-vlsi-technologies-logo.webp, bilsan-business-solutions-logo.webp
- * Until then the app shows the company's initials (and a code glyph for the
- * freelance position). Never recolour or redraw a logo.
+ * `logoBackground` is the logo's own field colour, so a logo drawn for a
+ * light page keeps its colours on the dark desktop. Without a logo (or if
+ * the file fails) the app shows the company's initials, and a code glyph
+ * for the freelance position. Never recolour or redraw a logo.
  *
  * `technologies` are tools; `competencies` are methods and professional
  * skills. Nothing here is invented: the Bank of Palestine wording was
@@ -22,6 +24,8 @@ import type { ExperienceItem } from "@/types";
 export const experience: ExperienceItem[] = [
   {
     id: "bank-of-palestine",
+    logo: "/experience/bank-of-palestine-logo.webp",
+    logoBackground: "#a2015e",
     company: "Bank of Palestine",
     role: "Change & Release Officer",
     location: "Ramallah, Palestine",
@@ -47,6 +51,8 @@ export const experience: ExperienceItem[] = [
   },
   {
     id: "progineer-technologies",
+    logo: "/experience/progineer-technologies-logo.webp",
+    logoBackground: "#ffffff",
     company: "Progineer Technologies",
     role: "Software Engineering Intern",
     location: "Ramallah, Palestine",
@@ -71,6 +77,8 @@ export const experience: ExperienceItem[] = [
   },
   {
     id: "orion-vlsi-technologies",
+    logo: "/experience/orion-vlsi-technologies-logo.webp",
+    logoBackground: "#ffffff",
     company: "Orion VLSI Technologies",
     role: "Digital Verification Intern",
     location: "Rawabi, Palestine",
@@ -122,6 +130,8 @@ export const experience: ExperienceItem[] = [
   },
   {
     id: "bilsan-business-solutions",
+    logo: "/experience/bilsan-business-solutions-logo.webp",
+    logoBackground: "#ffffff",
     company: "Bilsan Business Solutions",
     role: "Web Development Intern",
     location: "Ramallah, Palestine",

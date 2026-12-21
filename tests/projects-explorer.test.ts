@@ -7,7 +7,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 import { projects } from "../src/data/projects.ts";
 import { apps, searchApps } from "../src/os/apps.ts";
@@ -233,7 +233,14 @@ test("registry: the project window is hidden, per project, and the explorer fill
 });
 
 test("assets: covers stay a data change, and no placeholder file ships", () => {
-  assert.ok(!existsSync(new URL("../public/projects", import.meta.url)) || pub.every((p) => !p.cover), "no empty asset folders or fake files");
+  // Every referenced cover file exists, and every cover file is referenced.
+  for (const p of pub) if (p.cover) assert.ok(existsSync(new URL(`../public${p.cover.src}`, import.meta.url)), p.cover.src);
+  const dir = new URL("../public/projects/", import.meta.url);
+  for (const slug of readdirSync(dir)) {
+    const files = readdirSync(new URL(`${slug}/`, dir));
+    assert.ok(files.length, `${slug}: empty folder`);
+    assert.ok(pub.some((p) => p.slug === slug && p.cover?.src === `/projects/${slug}/cover.webp`), `${slug}: unreferenced cover`);
+  }
   assert.match(read("src/components/os/apps/projects/ProjectCover.tsx"), /cover: \{ src: "\/projects\/<slug>\/cover\.webp"/);
 });
 

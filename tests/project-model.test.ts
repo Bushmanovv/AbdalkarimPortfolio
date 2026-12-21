@@ -2,6 +2,7 @@
  * Project case-study model, media viewer state and the demo hand-off.
  * Run: npm test
  */
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -52,8 +53,11 @@ test("covers and media: data only, legacy fields still work, no duplicates", () 
 });
 
 test("no published project ships an image that does not exist yet", () => {
-  // Placeholders stand in until real photos are added through data.
-  for (const p of projects) assert.equal(coverOf(p), null, p.slug);
+  // A cover is only referenced once its file exists; the rest use placeholders.
+  for (const p of projects) {
+    const c = coverOf(p);
+    if (c) assert.ok(existsSync(new URL(`../public${c.src}`, import.meta.url)), `${p.slug}: ${c.src}`);
+  }
 });
 
 test("diagram: explicit data wins; linear architecture becomes the same chain", () => {
@@ -169,7 +173,7 @@ test("audit: lists gaps, flags the unverified NeuroGrasp metric", () => {
   assert.ok(keys.includes("metric"));
   assert.ok(keys.includes("diagram-edge"));
   assert.ok(keys.includes("report"));
-  assert.ok(keys.includes("cover"));
+  assert.ok(!keys.includes("cover"), "cover supplied");
   assert.ok(!keys.includes("repository"));
   assert.ok(!keys.includes("demo"));
   const m = auditProject(eeg).find((a) => a.key === "metric")!.message;

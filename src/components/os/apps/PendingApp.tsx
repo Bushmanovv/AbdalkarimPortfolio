@@ -7,6 +7,7 @@ import { experience } from "@/data/experience";
 import { languages, profile } from "@/data/profile";
 import { featuredProjects, labProjects, publishedProjects } from "@/data/projects";
 import { skillGroups } from "@/data/skills";
+import { asset } from "@/lib/site";
 import { apps, type AppId } from "@/os/apps";
 
 import { OsIcon } from "../icons";
@@ -69,6 +70,16 @@ export function PendingApp({ app }: { app: AppId }) {
           <p className="font-sans text-[13px] text-fg-secondary">{def.summary}</p>
         </div>
       </div>
+
+      {def.plannedArt ? (
+        // eslint-disable-next-line @next/next/no-img-element -- static export: no image optimiser
+        <img
+          src={asset(def.plannedArt.src)}
+          alt={def.plannedArt.alt}
+          className="mt-6 aspect-[16/10] w-full border border-line object-cover"
+          data-planned-art=""
+        />
+      ) : null}
 
       <p className="mt-6 inline-flex border border-term-yellow/35 bg-term-yellow/10 px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-term-yellow">
         IN PREPARATION

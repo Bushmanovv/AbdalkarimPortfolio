@@ -12,7 +12,7 @@ import { TechTagList } from "@/components/ui/TechTag";
 import { profile } from "@/data/profile";
 import { domainAccent, pad } from "@/lib/utils";
 import { asset } from "@/lib/site";
-import { challengeText, metricsFor } from "@/os/project-model";
+import { challengeText, coverOf, metricsFor } from "@/os/project-model";
 import type { Project, ProjectStatus } from "@/types";
 
 interface CaseEntry {
@@ -226,11 +226,11 @@ export function ProjectDetail({ project }: { project: Project }) {
         className="mt-7 max-w-3xl"
       />
 
-      {project.heroImage ? (
+      {coverOf(project) ? (
         <div className="panel relative mt-9 aspect-[16/9] overflow-hidden">
           <Image
-            src={asset(project.heroImage)}
-            alt={`${project.title} — project hero`}
+            src={asset(coverOf(project)!.src)}
+            alt={coverOf(project)!.alt}
             fill
             sizes="(min-width: 1024px) 900px, 100vw"
             className="object-cover"

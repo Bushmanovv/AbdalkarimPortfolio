@@ -316,6 +316,8 @@ export interface ExperienceItem {
    * the company's initials instead.
    */
   logo?: string;
+  /** The logo's own background colour (its tile is filled with it). */
+  logoBackground?: string;
   /** Verified resources only (certificates, letters, references). */
   resources?: Resource[];
   /** Set while something needs confirming; shown in review mode only. */

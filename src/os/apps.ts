@@ -74,6 +74,8 @@ export interface AppDefinition {
   status: AppStatus;
   /** Visitor-facing note shown while a `planned` app has no content yet. */
   plannedNote?: string;
+  /** Artwork shown on the in-preparation screen (a file under public/). */
+  plannedArt?: { src: string; alt: string };
   /** Extra search terms. */
   keywords: string[];
 }
@@ -230,6 +232,7 @@ export const apps: Record<AppId, AppDefinition> = {
     summary: "Infrastructure, networking and self-hosted services",
     status: "planned",
     plannedNote: "Notes from my home lab are being prepared for publication and will appear here.",
+    plannedArt: { src: "/apps/homelab/cover.webp", alt: "Home Lab artwork: a server stack linked to a terminal, a firewall, a database, a router and the cloud" },
     keywords: ["homelab", "home lab", "infrastructure", "network", "server", "lab"],
   },
   contact: {

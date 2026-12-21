@@ -22,6 +22,7 @@ export const projects: Project[] = [
   // ───────────────────────────────────────────────────────────── FEATURED ──
   {
     slug: "eeg-prosthetic-hand",
+    cover: { src: "/projects/eeg-prosthetic-hand/cover.webp", alt: "Cover artwork: a wireframe prosthetic hand between two EEG signal traces" },
     status: "completed",
     // The project's own name (repository and overview).
     name: "NeuroGrasp",
@@ -252,6 +253,7 @@ export const projects: Project[] = [
 
   {
     slug: "ai-clinic-secretary",
+    cover: { src: "/projects/ai-clinic-secretary/cover.webp", alt: "Cover artwork: clinic scheduling windows, a patient card and a database, drawn as line art" },
     status: "completed",
     title: "AI Clinic Secretary — Arabic Medical Assistant",
     shortTitle: "AI Clinic Secretary",
@@ -320,6 +322,7 @@ export const projects: Project[] = [
 
   {
     slug: "ai-code-review-assistant",
+    cover: { src: "/projects/ai-code-review-assistant/cover.webp", alt: "Cover artwork: a code editor, a branch icon, an assistant and a review checklist, drawn as line art" },
     status: "completed",
     title: "AI Code Review Assistant",
     shortTitle: "AI Code Review",
@@ -379,6 +382,7 @@ export const projects: Project[] = [
 
   {
     slug: "5-stage-pipelined-risc",
+    cover: { src: "/projects/5-stage-pipelined-risc/cover.webp", alt: "Cover artwork: a processor die with the IF, ID, EX, MEM and WB pipeline stages and clock waveforms" },
     title: "5-Stage Pipelined RISC Processor",
     shortTitle: "5-Stage RISC CPU",
     featured: true,
@@ -563,6 +567,7 @@ export const projects: Project[] = [
 
   {
     slug: "apb-uvm-verification",
+    cover: { src: "/projects/apb-uvm-verification/cover.webp", alt: "Cover artwork: a chip with waveforms and a check mark, linked to source files, logic gates, an eye diagram and a block diagram" },
     title: "APB Peripheral Subsystem — UVM Verification",
     shortTitle: "APB UVM Verification",
     featured: true,
@@ -738,6 +743,7 @@ export const projects: Project[] = [
 
   {
     slug: "riscv-mini-soc",
+    cover: { src: "/projects/riscv-mini-soc/cover.webp", alt: "Cover artwork: a system-on-chip with a core and an accelerator, linked to source, memory, storage, a display and peripherals" },
     title: "RISC-V Mini-SoC with Hardware Accelerator",
     shortTitle: "RISC-V Mini-SoC",
     featured: true,
@@ -1104,6 +1110,7 @@ export const projects: Project[] = [
 
   {
     slug: "progineer-email-alert",
+    cover: { src: "/projects/progineer-email-alert/cover.webp", alt: "Cover artwork: a mail server feeding an alert inbox that routes to notifications, a team and a checklist" },
     status: "completed",
     title: "Email Alert Management System",
     featured: false,

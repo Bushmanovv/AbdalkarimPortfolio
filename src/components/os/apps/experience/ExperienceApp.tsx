@@ -8,6 +8,7 @@ import { asset } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { careerOrder, initials, recordLabel, relatedProjects, resourcesOf, selectedId } from "@/os/experience-model";
 import { displayName } from "@/os/project-explorer";
+import { coverOf } from "@/os/project-model";
 import type { Accent, ExperienceItem } from "@/types";
 
 import { useDesktop } from "../../DesktopProvider";
@@ -230,11 +231,12 @@ function Logo({ item: e, box, text: textSize, glyph }: { item: ExperienceItem; b
   return (
     <span
       className={cn("grid shrink-0 place-items-center overflow-hidden rounded-[6px] border border-line-strong/80 bg-bg-secondary", box)}
+      style={show && e.logoBackground ? { backgroundColor: e.logoBackground } : undefined}
       data-logo={show ? "image" : "placeholder"}
     >
       {show ? (
         // eslint-disable-next-line @next/next/no-img-element -- static export: no image optimiser
-        <img src={asset(e.logo!)} alt={`${e.company} logo`} onError={() => setFailed(e.logo!)} className="h-full w-full object-contain p-1.5" />
+        <img src={asset(e.logo!)} alt={`${e.company} logo`} onError={() => setFailed(e.logo!)} className="h-full w-full object-contain p-1" />
       ) : text ? (
         <span role="img" aria-label={`${e.company} (logo placeholder)`} className={cn("font-semibold tracking-[0.04em] text-fg/85", textSize)}>
           {text}
@@ -349,9 +351,14 @@ function Detail({ item: e, review, headingRef }: { item: ExperienceItem; review:
                   type="button"
                   data-related-project={p.slug}
                   onClick={(ev) => desktop.launch("project", { arg: p.slug, opener: ev.currentTarget })}
-                  className="group flex min-h-10 w-full items-center gap-3 rounded-[5px] border border-line/80 px-3 text-left outline-none transition-colors hover:border-[color-mix(in_srgb,var(--c)_60%,transparent)] focus-visible:border-[var(--c)]"
+                  className="group flex min-h-10 w-full items-center gap-3 rounded-[5px] border border-line/80 px-3 py-1.5 text-left outline-none transition-colors hover:border-[color-mix(in_srgb,var(--c)_60%,transparent)] focus-visible:border-[var(--c)]"
                 >
-                  <OsIcon name="folder" size={17} className="shrink-0 text-[var(--c)]" />
+                  {coverOf(p) ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- static export: no image optimiser
+                    <img src={asset(coverOf(p)!.src)} alt="" loading="lazy" className="h-9 w-14 shrink-0 rounded-[3px] border border-line/80 object-cover" />
+                  ) : (
+                    <OsIcon name="folder" size={17} className="shrink-0 text-[var(--c)]" />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[12.5px] text-fg group-hover:text-[var(--c)]">{displayName(p)}</span>
                     <span className="block truncate text-[11px] text-fg/60">{p.description}</span>

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { experience } from "../src/data/experience.ts";
@@ -66,8 +66,16 @@ test("logo placeholders: initials, code glyph for freelance, no logo files claim
     careerOrder(experience).map(initials),
     ["BP", "PT", "OV", null, "BB"],
   );
-  // No official logo has been supplied yet: none may be referenced.
-  for (const e of experience) assert.equal(e.logo, undefined, e.id);
+  // Logos supplied for four companies; each referenced file exists, the
+  // freelance position has none.
+  for (const e of experience) {
+    if (e.id === "self-employed") assert.equal(e.logo, undefined);
+    else {
+      assert.match(e.logo ?? "", /^\/experience\/[a-z-]+-logo\.webp$/, e.id);
+      assert.ok(existsSync(new URL(`../public${e.logo}`, import.meta.url)), String(e.logo));
+      assert.match(e.logoBackground ?? "", /^#[0-9a-f]{6}$/, e.id);
+    }
+  }
 });
 
 test("related projects exist, are public, and only where the brief names them", () => {

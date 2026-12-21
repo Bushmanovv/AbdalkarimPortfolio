@@ -173,7 +173,12 @@ new ones.
     with `object-fit: contain`, in their own colours. Without a file, or if
     it fails to load, the logo shows the company's initials (a code glyph
     for freelance work).
+  - `logoBackground` fills the tile with the logo's own field colour, so a
+    logo made for a light page keeps its colours on the dark desktop.
   - `review` holds a note for review mode only.
+- **Planned apps** (`apps/PendingApp.tsx`): an app whose `status` is
+  `planned` shows its summary, an IN PREPARATION label, `plannedNote`, and
+  optional `plannedArt` (Home Lab: `public/apps/homelab/cover.webp`).
 - **Games:** `apps/GamesApp.tsx` launches `SnakeApp` and `MinesApp`. The game
   logic is in `src/os/games.ts`.
 
