@@ -51,7 +51,9 @@ type Glyph =
   | "pulse"
   | "sliders"
   | "calendar"
-  | "pin";
+  | "pin"
+  | "nodes"
+  | "award";
 
 const paths: Record<Glyph, React.ReactNode> = {
   welcome: (
@@ -90,6 +92,12 @@ const paths: Record<Glyph, React.ReactNode> = {
     </>
   ),
   education: (
+    <>
+      <path d="M2.5 9.5L12 5l9.5 4.5L12 14z" />
+      <path d="M6.5 11.5V16c1.6 1.4 3.4 2 5.5 2s3.9-.6 5.5-2v-4.5M21.5 9.5V15" />
+    </>
+  ),
+  academic: (
     <>
       <path d="M2.5 9.5L12 5l9.5 4.5L12 14z" />
       <path d="M6.5 11.5V16c1.6 1.4 3.4 2 5.5 2s3.9-.6 5.5-2v-4.5M21.5 9.5V15" />
@@ -309,6 +317,21 @@ const paths: Record<Glyph, React.ReactNode> = {
     <>
       <path d="M4 6h16v14H4z" />
       <path d="M4 10h16M8 3.5v4M16 3.5v4" />
+    </>
+  ),
+  nodes: (
+    <>
+      <circle cx="12" cy="5" r="2.4" />
+      <circle cx="5" cy="18" r="2.4" />
+      <circle cx="19" cy="18" r="2.4" />
+      <path d="M10.8 7.1L6.2 15.9M13.2 7.1l4.6 8.8M7.4 18h9.2" />
+    </>
+  ),
+  award: (
+    <>
+      <circle cx="12" cy="9" r="5.5" />
+      <circle cx="12" cy="9" r="2.4" />
+      <path d="M8.6 13.4L7 21l5-2.6 5 2.6-1.6-7.6" />
     </>
   ),
   pin: (

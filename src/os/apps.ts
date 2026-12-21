@@ -33,6 +33,7 @@ export type AppId =
   | "snake"
   | "mines"
   | "engineering"
+  | "academic"
   | "project";
 
 export type AppAccent = "green" | "cyan" | "purple" | "yellow" | "neutral";
@@ -175,7 +176,10 @@ export const apps: Record<AppId, AppDefinition> = {
     id: "education",
     title: "Education",
     accent: "yellow",
-    size: { w: 760, h: 560 },
+    size: { w: 1240, h: 800 },
+    // The academic motherboard reference: clear of the icon columns.
+    fill: { w: 0.84, h: 0.92, x: 0.92, y: 0.3 },
+    layout: 2,
     singleton: true,
     href: "/education",
     summary: "Degree, coursework and certifications",
@@ -285,6 +289,18 @@ export const apps: Record<AppId, AppDefinition> = {
     singleton: true,
     hidden: true,
     summary: "One engineering discipline from the About Me map",
+    status: "ready",
+    keywords: [],
+  },
+  academic: {
+    id: "academic",
+    title: "Education",
+    accent: "green",
+    // Height is fitted to the content once it renders.
+    size: { w: 460, h: 480 },
+    singleton: true,
+    hidden: true,
+    summary: "One item from the Education app: university, coursework, credential or training",
     status: "ready",
     keywords: [],
   },

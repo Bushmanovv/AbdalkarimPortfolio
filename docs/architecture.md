@@ -176,6 +176,30 @@ new ones.
   - `logoBackground` fills the tile with the logo's own field colour, so a
     logo made for a light page keeps its colours on the dark desktop.
   - `review` holds a note for review mode only.
+- **Education:** `apps/education/EducationApp.tsx`, the academic
+  motherboard. The data is in `data/education.ts`: the university,
+  `academicDisciplines` (four modules with their courses, context and
+  related projects; groupings, not official specialisations),
+  `certifications`, `training` (ongoing training, never shown as earned)
+  and `academicDocuments`. The pure model (`os/education-model.ts`) builds
+  the `~/education` navigator tree (WAI-ARIA tree: ↑ ↓ ← → Home End
+  Enter), parses the popup argument and holds the board geometry: a wide
+  and a portrait layout with CPU, pins, modules and traces.
+  - `Motherboard.tsx` draws the board in SVG. Every element is a keyboard
+    button.
+  - Pulse: each module has one `pulse` trace from a CPU pin to its edge. A
+    22-unit light segment travels it in 1.5 s (`stroke-dashoffset` over the
+    trace's own length, `--len`). The four start 2 s apart in an 8 s cycle;
+    the pin lights as the pulse leaves and the module frame brightens as it
+    arrives. The CPU frame breathes.
+  - CSS only (`.edu-*` in `globals.css`). Paused through `data-paused` when
+    the window is minimised, on another workspace or the page is hidden;
+    off under reduced motion.
+  - Popups: `AcademicDetail.tsx` is the hidden `academic` app, which uses
+    the About Me placement and fit-to-content.
+  - Assets: university and issuer logos and certificate previews go under
+    `public/education/`, referenced from the data. Unset values show
+    initials and "not supplied" states.
 - **Planned apps** (`apps/PendingApp.tsx`): an app whose `status` is
   `planned` shows its summary, an IN PREPARATION label, `plannedNote`, and
   optional `plannedArt` (Home Lab: `public/apps/homelab/cover.webp`).

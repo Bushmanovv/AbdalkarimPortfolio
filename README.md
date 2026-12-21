@@ -23,7 +23,8 @@ Tailwind CSS 4 · three.js · [ascii.rest](https://www.npmjs.com/package/ascii.r
 | **Welcome** | An identity screen: the crane logo, `whoami`, name, title and two ways in. |
 | **Projects** | A Projects Explorer: collections, combinable discipline and status filters, live stats, search, sorting and grid or list view. Each project opens its own case-study window (overview dashboard, interactive architecture with a component inspector, approach, specifications, results, media, challenges, resources), built only from the data that exists. |
 | **Experience** | A Career Explorer: career history on the left (keyboard-navigable, selection remembered) and the selected position's profile on the right, with related projects opening their case studies. On narrow windows it becomes master–detail. |
-| **About · Education · Skills · Contact · Resume** | The portfolio sections, rendered from `src/data/`. |
+| **Education** | An academic motherboard: Birzeit University as the CPU powering four discipline modules (a subtle electrical pulse along the traces), a `~/education` file navigator, certifications, current training and the graduation project. |
+| **About · Skills · Contact · Resume** | The portfolio sections, rendered from `src/data/`. |
 | **Files · Text Editor · Terminal** | One virtual file system shared by all three. The terminal supports pipes, `;` `&&` `\|\|`, `>` `>>`, and `grep` `wc` `head` `tail` `sort`. It never evaluates code and never touches the real machine. |
 | **Games** | Snake and Mines. |
 | **Wallpaper** | A different animated ASCII landscape on each workspace. It pauses behind maximised windows and in hidden tabs, and honours reduced motion. |

@@ -333,11 +333,68 @@ export interface SkillGroup {
 }
 
 export interface Certification {
+  /** Stable id (file name in ~/education/certifications/, popup argument). */
+  id: string;
   issuer: string;
   title: string;
   /** Left empty until a real credential URL exists. Never fabricate. */
   credentialUrl?: string;
   year?: string;
+  /** Verified completion date, e.g. "Mar 2024". Unset until confirmed. */
+  completed?: string;
+  /** What the credential covers, in the issuer's or the owner's words. */
+  description?: string;
+  /** Official issuer logo under public/, e.g. "/education/udacity-logo.webp". */
+  logo?: string;
+  /** Certificate image or PDF under public/, once supplied and approved. */
+  preview?: string;
+  /** Review-mode note while something needs confirming. */
+  review?: string;
+}
+
+/** Ongoing training: distinct from earned certifications. */
+export interface Training {
+  id: string;
+  provider: string;
+  title: string;
+  /** Short subject ("Data Science & ML"). */
+  area: string;
+  /** Row label on the dashboard ("GGateway — Data Science & ML"). */
+  label: string;
+  /** Only a progress figure the owner supplied; otherwise an activity indicator. */
+  progress?: { label: string; fraction: number };
+  logo?: string;
+  review?: string;
+}
+
+/** A document the Education app can list; `src` only once a real file exists. */
+export interface AcademicDocument {
+  id: string;
+  /** File name in the navigator, e.g. "degree.pdf". */
+  file: string;
+  label: string;
+  src?: string;
+  /** Why it is unavailable, shown in place of the file. */
+  unavailable?: string;
+}
+
+export type AcademicDisciplineId = "systems" | "software" | "hardware" | "ai";
+
+/** One module on the academic motherboard: an organisational grouping, not an official specialisation. */
+export interface AcademicDiscipline {
+  id: AcademicDisciplineId;
+  name: string;
+  /** Two-line label on the board. */
+  lines: [string, string];
+  accent: Accent;
+  icon: "layers" | "nodes" | "chip" | "brain";
+  /** Directory under ~/education/birzeit-university/coursework/. */
+  dir: string;
+  /** A short neutral description of what the grouped courses cover. */
+  context: string;
+  courses: { name: string; review?: string }[];
+  /** Slugs of related published projects. */
+  projects: string[];
 }
 
 export interface LanguageProficiency {
@@ -357,13 +414,16 @@ export interface Education {
   degree: string;
   year: string;
   location: string;
-  /** Flat list — every course, in one array. Consumed by the terminal. */
+  /** Flat list as on the résumé. Consumed by the terminal, ~/education.md
+   *  and the engineering map's evidence. */
   coursework: string[];
   /**
    * The same courses grouped for display. Optional: the education page falls
    * back to the flat list when this is absent.
    */
   courseworkGroups?: CourseworkGroup[];
+  /** Official university logo under public/, once supplied. */
+  logo?: string;
 }
 
 export interface NavItem {

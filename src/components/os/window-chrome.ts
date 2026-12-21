@@ -1,4 +1,6 @@
+import { academicDisciplines } from "@/data/education";
 import { disciplineById } from "@/data/engineering";
+import { parseAcademicArg } from "@/os/education-model";
 import { projectPath } from "@/os/project-explorer";
 import { apps, type AppAccent, type AppId } from "@/os/apps";
 
@@ -25,6 +27,17 @@ export function windowChrome(app: string, arg?: string): WindowChrome {
     const d = disciplineById(arg);
     if (d) return { icon: d.icon, accent: d.accent, path: d.path, frame: d.accent };
     return { icon: "engineering", accent: def.accent, path: "~/about", frame: def.accent };
+  }
+  if (app === "academic") {
+    const a = parseAcademicArg(arg);
+    if (a?.kind === "discipline") {
+      const d = academicDisciplines.find((x) => x.id === a.id);
+      if (d) return { icon: d.icon, accent: d.accent, path: `~/education/coursework/${d.dir}`, frame: d.accent };
+    }
+    if (a?.kind === "cert") return { icon: "award", accent: "green", path: "~/education/certifications", frame: "green" };
+    if (a?.kind === "training") return { icon: "book", accent: "cyan", path: "~/education/training", frame: "cyan" };
+    if (a?.kind === "dir") return { icon: "folder", accent: "green", path: `~/education/${a.id}`, frame: "green" };
+    return { icon: "education", accent: "green", path: "~/education/birzeit-university", frame: "green" };
   }
   if (app === "project") {
     return { icon: "project", accent: "green", path: arg ? projectPath(arg) : "~/projects", frame: "green" };

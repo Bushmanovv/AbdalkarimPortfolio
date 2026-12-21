@@ -768,3 +768,129 @@ html.booting::before {
 @media (prefers-reduced-motion: reduce) {
   .exp-record { transition: none; }
 }
+
+/* Education — academic motherboard (Motherboard.tsx). Accent via --c. */
+.edu-module-body {
+  fill: color-mix(in srgb, var(--c) 7%, #070b0a);
+  stroke: var(--c);
+  transition: fill 140ms ease;
+}
+.edu-hit:hover .edu-module-body,
+.edu-hit.is-selected .edu-module-body {
+  fill: color-mix(in srgb, var(--c) 14%, #070b0a);
+}
+.edu-focus {
+  stroke: var(--c, var(--color-term-green));
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  opacity: 0;
+}
+.edu-hit:focus-visible .edu-focus {
+  opacity: 1;
+}
+.edu-bar-hit {
+  fill: transparent;
+}
+.edu-hit:hover .edu-bar-hit,
+.edu-hit:focus-visible .edu-bar-hit {
+  fill: color-mix(in srgb, var(--color-term-green) 10%, transparent);
+}
+
+/* The pulse: a 22-unit light segment carried along the trace (--len). */
+.edu-pulse {
+  stroke: color-mix(in srgb, var(--c) 55%, white);
+  stroke-width: 3.4;
+  stroke-dasharray: 22px calc(var(--len) + 40px);
+  stroke-dashoffset: 22px;
+  opacity: 0;
+  animation: edu-pulse 8s linear infinite;
+}
+.edu-pulse-glow {
+  stroke: var(--c);
+  stroke-width: 9;
+  filter: blur(2.5px);
+  animation-name: edu-pulse-glow;
+}
+@keyframes edu-pulse {
+  0% { stroke-dashoffset: 22px; opacity: 0; }
+  1.5% { opacity: 1; }
+  17.5% { opacity: 1; }
+  18.75% { stroke-dashoffset: calc(-1 * var(--len)); opacity: 0; }
+  100% { stroke-dashoffset: calc(-1 * var(--len)); opacity: 0; }
+}
+@keyframes edu-pulse-glow {
+  0% { stroke-dashoffset: 22px; opacity: 0; }
+  1.5% { opacity: 0.45; }
+  17.5% { opacity: 0.45; }
+  18.75% { stroke-dashoffset: calc(-1 * var(--len)); opacity: 0; }
+  100% { stroke-dashoffset: calc(-1 * var(--len)); opacity: 0; }
+}
+/* The pin the pulse leaves from lights up as it departs. */
+.edu-pin {
+  fill: var(--c);
+  opacity: 0;
+  animation: edu-pin 8s ease-out infinite;
+}
+@keyframes edu-pin {
+  0% { opacity: 0; }
+  2% { opacity: 0.75; }
+  8% { opacity: 0; }
+  100% { opacity: 0; }
+}
+/* The module's frame brightens as the pulse arrives, then settles. */
+.edu-arrive {
+  stroke: color-mix(in srgb, var(--c) 70%, white);
+  opacity: 0;
+  animation: edu-arrive 8s ease-out infinite;
+}
+@keyframes edu-arrive {
+  0% { opacity: 0; }
+  3% { opacity: 0.55; }
+  16% { opacity: 0; }
+  100% { opacity: 0; }
+}
+/* The CPU breathes. */
+.edu-breathe {
+  opacity: 0.12;
+  animation: edu-breathe 4s ease-in-out infinite alternate;
+}
+@keyframes edu-breathe {
+  from { opacity: 0.08; }
+  to { opacity: 0.32; }
+}
+.edu-board[data-paused] * {
+  animation-play-state: paused !important;
+}
+/* "Currently learning": a restrained activity indicator, not a percentage. */
+.edu-activity > span {
+  animation: edu-activity 2.4s ease-in-out infinite;
+}
+@keyframes edu-activity {
+  0%, 100% { opacity: 0.25; }
+  30% { opacity: 1; }
+  60% { opacity: 0.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edu-pulse, .edu-pin, .edu-arrive { animation: none; opacity: 0; }
+  .edu-breathe { animation: none; opacity: 0.18; }
+  .edu-activity > span { animation: none; opacity: 0.7; }
+  .edu-module-body { transition: none; }
+}
+.edu-row {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-fg) 16%, transparent);
+  border-radius: 5px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--color-fg) 90%, transparent);
+  background: color-mix(in srgb, var(--color-bg-secondary) 50%, transparent);
+  transition: border-color 120ms ease;
+  outline: none;
+}
+.edu-row:hover { border-color: color-mix(in srgb, var(--color-term-green) 45%, transparent); }
+.edu-row:focus-visible { outline: 2px dashed var(--color-term-green); outline-offset: 2px; }
