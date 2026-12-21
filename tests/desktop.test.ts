@@ -55,7 +55,7 @@ test("registry ids match their keys and are all reachable", () => {
 
 test("the brief's desktop shortcuts are all present", () => {
   const labels = desktopShortcuts.map((id) => apps[id].label ?? apps[id].title);
-  for (const want of ["Home", "About Me", "Projects", "Experience", "Education", "Skills", "Resume.pdf", "Terminal", "Workshop", "Home Lab", "Contact"]) {
+  for (const want of ["Home", "About Me", "Projects", "Experience", "Education", "Skills", "Resume.pdf", "Terminal", "Workshop", "ASGARD", "Contact"]) {
     assert.ok(labels.includes(want), want);
   }
 });

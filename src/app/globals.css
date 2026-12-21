@@ -1028,3 +1028,82 @@ button.sk-tag:hover { border-color: var(--c, var(--color-term-green)); color: va
   .ct-link-flash[data-flash] { animation: none; }
   .ct-tile, .ct-edge, .ct-face, .ct-link { transition: none; }
 }
+
+/* ── ASGARD: infrastructure laboratory ─────────────────────────────────
+   Restrained motion: the overview animates a module's symbol only while
+   its card is hovered or focused, plus the YGGDRASIL signals. Everything
+   pauses with the window (.asg-paused) and stops under reduced motion. */
+.asg-paused, .asg-paused * { animation-play-state: paused !important; }
+
+/* faint engineering grid behind panels */
+.asg-panel {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-line) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-line) 35%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.asg-card {
+  border-color: var(--color-line);
+  background: color-mix(in srgb, var(--c) 2%, var(--color-bg));
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.asg-card:hover, .asg-card:focus-visible {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 7%, var(--color-bg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent), 0 0 18px -6px var(--c);
+}
+.asg-card:focus-visible { outline: 1px dashed var(--c); outline-offset: 3px; }
+
+/* module symbols: signature parts animate only when live */
+.asg-a-pulse, .asg-a-spin, .asg-a-slide { transform-box: fill-box; transform-origin: center; }
+:is(.asg-card:hover, .asg-card:focus-visible, .asg-live) .asg-a-pulse { animation: asg-pulse 1.6s ease-in-out infinite; }
+:is(.asg-card:hover, .asg-card:focus-visible, .asg-live) .asg-a-dash { stroke-dasharray: 4 3; animation: asg-dash 1.2s linear infinite; }
+:is(.asg-card:hover, .asg-card:focus-visible, .asg-live) .asg-a-blink { animation: asg-blink 1s steps(1) infinite; }
+:is(.asg-card:hover, .asg-card:focus-visible, .asg-live) .asg-a-slide { animation: asg-slide 1.8s ease-in-out infinite; }
+:is(.asg-card:hover, .asg-card:focus-visible, .asg-live) .asg-a-spin { animation: asg-spin 4s linear infinite; }
+@keyframes asg-pulse { 50% { opacity: 0.35; } }
+@keyframes asg-dash { to { stroke-dashoffset: -14; } }
+@keyframes asg-blink { 50% { opacity: 0; } }
+@keyframes asg-slide { 50% { transform: translateX(2px); } }
+@keyframes asg-spin { to { transform: rotate(360deg); } }
+
+/* YGGDRASIL: one signal per branch, staggered, mostly at rest */
+.asg-signal {
+  stroke-dasharray: 14px calc(var(--len) + 40px);
+  stroke-dashoffset: 14px;
+  animation: asg-travel 7s linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes asg-travel {
+  0% { stroke-dashoffset: 14px; }
+  22%, 100% { stroke-dashoffset: calc(-1 * var(--len)); }
+}
+.asg-node { outline: none; }
+.asg-node:focus-visible rect:first-of-type, .asg-node:focus-visible path:first-of-type { stroke-dasharray: 3 3; }
+
+/* module visualisations */
+.asg-energy {
+  background: linear-gradient(to bottom, transparent 0 40%, var(--c) 50%, transparent 60% 100%);
+  background-size: 100% 260%;
+  animation: asg-energy 2.6s linear infinite;
+}
+@keyframes asg-energy { from { background-position: 0 100%; } to { background-position: 0 -160%; } }
+.asg-led { animation: asg-pulse 2.4s ease-in-out infinite; }
+.asg-block { animation: asg-block 1.5s ease-in infinite; }
+@keyframes asg-block { 0% { transform: translateY(-6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
+.asg-halt .asg-block { animation: none; opacity: 0; }
+.asg-dash { animation: asg-dash 0.9s linear infinite; }
+.asg-auth { animation: asg-pulse 1.2s ease-in-out 2; }
+.asg-stage-run { animation: asg-stage 1s ease-in-out infinite; }
+@keyframes asg-stage { 50% { box-shadow: 0 0 14px -4px var(--c); } }
+.asg-spin-slow { animation: asg-spin 2s linear infinite; }
+.asg-cursor { animation: asg-blink 1.1s steps(1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .asg-a-pulse, .asg-a-dash, .asg-a-blink, .asg-a-slide, .asg-a-spin { animation: none !important; }
+  .asg-signal { animation: none; opacity: 0 !important; }
+  .asg-energy, .asg-led, .asg-block, .asg-dash, .asg-auth, .asg-stage-run, .asg-spin-slow, .asg-cursor { animation: none; }
+  .asg-energy { background: none; }
+  .asg-card { transition: none; }
+}

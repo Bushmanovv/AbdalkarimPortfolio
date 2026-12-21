@@ -10,7 +10,7 @@
  * Built-ins cover the file system (ls, cd, pwd, cat, tree, touch, mkdir, rm,
  * mv, cp, echo, edit, open, df), text filters (grep, wc, head, tail, sort) and
  * the system (help, clear, history, reset, whoami, hostname, uname, date,
- * neofetch, true, false, exit). Anything else goes to the portfolio's
+ * neofetch, true, false, exit) and the `asgard` app command. Anything else goes to the portfolio's
  * original command registry (`lib/commands.ts`: projects, skills,
  * ssh neurograsp, the easter eggs…), injected as `fallback`, whose page
  * navigations become app launches here.
@@ -21,7 +21,9 @@
  * `>` / `>>` redirection. Only names in BUILTINS (or the frozen legacy
  * registry) can run. See docs/architecture.md ("Terminal") for the syntax.
  */
+import { ASGARD_MODULES } from "../data/asgard-modules.ts";
 import type { AppId } from "./apps";
+import { isModuleId } from "./asgard-model.ts";
 import { LOGO_BLOCK } from "./logo.ts";
 import { appForPath, type AppTarget } from "./routes.ts";
 import { FS_LIMITS, HOME, VFS, basename, displayPath, resolvePath, type VNode } from "./vfs.ts";
@@ -660,6 +662,7 @@ const BUILTINS: Record<string, { help?: string; run: Builtin }> = {
   },
   date: { run: (_a, env) => ({ lines: [{ text: (env.now ?? new Date()).toString() }] }) },
   neofetch: { help: "system information", run: (_a, env) => ({ lines: neofetch(env) }) },
+  asgard: { help: "the infrastructure lab (asgard --help)", run: (args) => asgard(args) },
   exit: {
     help: "close this terminal",
     run: () => ({ lines: [], close: true }),
@@ -679,11 +682,56 @@ const APP_NAMES: Record<string, AppId> = {
   contact: "contact",
   resume: "resume",
   workshop: "workshop",
+  asgard: "asgard",
+  homelab: "asgard",
   editor: "editor",
   welcome: "welcome",
 };
 
 export const builtinNames = Object.keys(BUILTINS);
+
+/* ── asgard ──────────────────────────────────────────────────────────── */
+
+const ASGARD_USAGE: Line[] = [
+  { text: "ASGARD — Infrastructure Engineering Laboratory", tone: "green" },
+  { text: "Design. Deploy. Secure. Experiment.", tone: "muted" },
+  { text: "" },
+  { text: "usage: asgard [command]" },
+  { text: "  (none)          open ASGARD" },
+  { text: "  --help          show this help" },
+  { text: "  --modules       list the ten modules" },
+  { text: "  open <module>   open a module (e.g. asgard open heimdall)" },
+  { text: "  topology        open YGGDRASIL, the architecture map" },
+  { text: "  journal         open MIMIR, the engineering journal" },
+  { text: "" },
+  { text: "Files: ~/asgard · Simulated infrastructure: nothing here is a real host.", tone: "muted" },
+];
+
+/** `asgard`: opens the app; never touches anything outside the portfolio. */
+function asgard(args: string[]): BuiltinOut {
+  const [cmd, arg] = args;
+  if (!cmd) return { lines: [{ text: "Opening ASGARD…", tone: "muted" }], open: { app: "asgard" } };
+  if (cmd === "--help" || cmd === "-h" || cmd === "help") return { lines: ASGARD_USAGE };
+  if (cmd === "--modules" || cmd === "modules") {
+    return {
+      lines: [
+        ...ASGARD_MODULES.map((m) => ({ text: `  ${m.name.padEnd(10)} ${m.subtitle}`, tone: (m.accent === "cyan" ? "cyan" : m.accent === "yellow" ? "yellow" : "green") as Tone })),
+        { text: "" },
+        { text: "Open one with: asgard open <module>", tone: "muted" },
+      ],
+    };
+  }
+  if (cmd === "topology") return { lines: [{ text: "Opening YGGDRASIL…", tone: "muted" }], open: { app: "asgard", arg: "yggdrasil" } };
+  if (cmd === "journal") return { lines: [{ text: "Opening MIMIR…", tone: "muted" }], open: { app: "asgard", arg: "mimir" } };
+  if (cmd === "open") {
+    const id = arg?.toLowerCase();
+    if (!id) return { lines: [err("asgard open: missing module"), { text: "Try 'asgard --modules'.", tone: "muted" }], status: 2 };
+    if (!isModuleId(id)) return { lines: [err(`asgard open: ${arg}: no such module`), { text: "Try 'asgard --modules'.", tone: "muted" }], status: 1 };
+    const m = ASGARD_MODULES.find((x) => x.id === id)!;
+    return { lines: [{ text: `Opening ${m.name} — ${m.subtitle}…`, tone: "muted" }], open: { app: "asgard", arg: id } };
+  }
+  return { lines: [err(`asgard: unknown command '${cmd}'`), { text: "Try 'asgard --help'.", tone: "muted" }], status: 2 };
+}
 
 /* ── output helpers ──────────────────────────────────────────────────────── */
 

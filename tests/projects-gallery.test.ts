@@ -65,7 +65,7 @@ test("desktop icons: two fixed columns of six, every shortcut once, Games instea
   assert.ok(desktopColumns.every((c) => c.length === 6));
   assert.deepEqual(desktopShortcuts, [...desktopColumns[0], ...desktopColumns[1]]);
   assert.equal(new Set(desktopShortcuts).size, desktopShortcuts.length);
-  assert.deepEqual([...desktopColumns[1]], ["terminal", "workshop", "homelab", "games", "contact", "resume"]);
+  assert.deepEqual([...desktopColumns[1]], ["terminal", "workshop", "asgard", "games", "contact", "resume"]);
   assert.ok(desktopShortcuts.includes("games"));
   assert.ok(!desktopShortcuts.includes("snake") && !desktopShortcuts.includes("mines"));
 });

@@ -19,6 +19,7 @@ const loaders = {
   terminal: () => import("./apps/TerminalApp"),
   home: () => import("./apps/FilesApp"),
   editor: () => import("./apps/EditorApp"),
+  asgard: () => import("./apps/asgard/AsgardApp"),
   contact: () => import("./apps/contact/ContactApp"),
   channel: () => import("./apps/contact/ChannelDetail"),
   about: () => import("./apps/about/AboutApp").then((m) => ({ default: m.AboutApp })),
@@ -49,6 +50,7 @@ const ProjectsApp = lazy(loaders.projects);
 const AboutApp = lazy(loaders.about);
 const EngineeringDetail = lazy(loaders.engineering);
 const ProjectWindow = lazy(loaders.project);
+const AsgardApp = lazy(loaders.asgard);
 const ContactApp = lazy(loaders.contact);
 const ChannelDetail = lazy(loaders.channel);
 const EducationApp = lazy(loaders.education);
@@ -68,6 +70,8 @@ function body(app: AppId) {
       return <EditorApp />;
     case "about":
       return <AboutApp />;
+    case "asgard":
+      return <AsgardApp />;
     case "contact":
       return <ContactApp />;
     case "education":

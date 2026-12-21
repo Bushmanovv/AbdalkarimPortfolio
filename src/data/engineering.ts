@@ -118,7 +118,7 @@ export const disciplines: readonly Discipline[] = [
       {
         label: "Self-hosting & home infrastructure",
         source: "brief",
-        flag: "From the outside-work list; no Home Lab content is published yet. Shown without a status.",
+        flag: "From the outside-work list; ASGARD holds simulations and planned lab work, no verified home-lab experiment yet. Shown without a status.",
       },
     ],
     tools: [
@@ -128,7 +128,7 @@ export const disciplines: readonly Discipline[] = [
       { label: "Shell", evidence: [skill("Shell")] },
     ],
     related: [
-      { kind: "app", app: "homelab", label: "Home Lab", description: "Infrastructure, networking and self-hosted services" },
+      { kind: "app", app: "asgard", label: "ASGARD", description: "Infrastructure Engineering Laboratory" },
     ],
     learning: [],
     gaps: { learning: "Nothing in the data says what is being learned here. Add an item or leave the section out." },
@@ -175,7 +175,7 @@ export const disciplines: readonly Discipline[] = [
         description: "Routing, switching and network design simulations",
         review: "No project entry exists. Add one to data/projects.ts to make this row live.",
       },
-      { kind: "app", app: "homelab", label: "Home Lab", description: "Infrastructure, networking and self-hosted services" },
+      { kind: "app", app: "asgard", label: "ASGARD", description: "Infrastructure Engineering Laboratory" },
     ],
     learning: [{ text: "Cisco CCNA — deepening my practical networking skills", highlight: "CCNA", source: "brief" }],
   },

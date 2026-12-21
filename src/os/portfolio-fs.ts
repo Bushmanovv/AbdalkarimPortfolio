@@ -7,12 +7,15 @@
  * restored from `localStorage` when the instance is created and written back
  * after every change. See `os/persistence.ts` and `VFS.snapshot`.
  */
+import { ASGARD_EXPERIMENTS } from "@/data/asgard-experiments";
+import { ASGARD_MODULES } from "@/data/asgard-modules";
 import { certifications, education } from "@/data/education";
 import { experience } from "@/data/experience";
 import { languages, profile } from "@/data/profile";
 import { publishedProjects } from "@/data/projects";
 import { skillGroups } from "@/data/skills";
 
+import { asgardTree } from "./asgard-model";
 import { browserKV, clear, load, save, validateFs } from "./persistence";
 import { VFS, type RestoreReport } from "./vfs";
 
@@ -38,6 +41,7 @@ export function getVFS(): VFS {
       skillGroups,
       education,
       certifications,
+      asgard: asgardTree(ASGARD_MODULES, ASGARD_EXPERIMENTS),
     });
     if (typeof window !== "undefined") attach(shared);
   }

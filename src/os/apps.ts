@@ -26,7 +26,7 @@ export type AppId =
   | "resume"
   | "terminal"
   | "workshop"
-  | "homelab"
+  | "asgard"
   | "contact"
   | "editor"
   | "games"
@@ -231,17 +231,16 @@ export const apps: Record<AppId, AppDefinition> = {
     status: "ready",
     keywords: ["workshop", "3d", "room", "desk"],
   },
-  homelab: {
-    id: "homelab",
-    title: "Home Lab",
-    accent: "cyan",
-    size: { w: 860, h: 580 },
+  asgard: {
+    id: "asgard",
+    title: "ASGARD",
+    accent: "green",
+    size: { w: 1240, h: 800 },
+    fill: { w: 0.84, h: 0.92, x: 0.92, y: 0.3 },
     singleton: true,
-    summary: "Infrastructure, networking and self-hosted services",
-    status: "planned",
-    plannedNote: "Notes from my home lab are being prepared for publication and will appear here.",
-    plannedArt: { src: "/apps/homelab/cover.webp", alt: "Home Lab artwork: a server stack linked to a terminal, a firewall, a database, a router and the cloud" },
-    keywords: ["homelab", "home lab", "infrastructure", "network", "server", "lab"],
+    summary: "Infrastructure Engineering Laboratory: monitoring, compute, networking, security and automation",
+    status: "ready",
+    keywords: ["asgard", "homelab", "home lab", "infrastructure", "lab", "network", "server", "networking", "security", "devops", "monitoring", "virtualization", "backup", "ci/cd"],
   },
   contact: {
     id: "contact",
@@ -342,7 +341,7 @@ export const apps: Record<AppId, AppDefinition> = {
  */
 export const desktopColumns: readonly (readonly AppId[])[] = [
   ["home", "about", "projects", "experience", "education", "skills"],
-  ["terminal", "workshop", "homelab", "games", "contact", "resume"],
+  ["terminal", "workshop", "asgard", "games", "contact", "resume"],
 ];
 
 /** Desktop shortcuts, in display (and keyboard) order. */

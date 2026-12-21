@@ -241,7 +241,34 @@ new ones.
   - The classic `/contact` page still uses `sections/ContactSection.tsx`.
 - **Planned apps** (`apps/PendingApp.tsx`): an app whose `status` is
   `planned` shows its summary, an IN PREPARATION label, `plannedNote`, and
-  optional `plannedArt` (Home Lab: `public/apps/homelab/cover.webp`).
+  optional `plannedArt`. No app is planned at present; the old Home Lab cover
+  (`public/apps/homelab/cover.webp`) is kept but unused.
+- **ASGARD** (`apps/asgard/`, replaces Home Lab): an infrastructure
+  engineering laboratory. The layers stay separate:
+  - modules: `src/data/asgard-modules.ts` (ten modules: name, subtitle,
+    discipline colour, topics, related portfolio projects);
+  - entries: `src/data/asgard-experiments.ts`. Each entry is one of three
+    classes (`entryClass` in `src/os/asgard-model.ts`): **verified** (backed
+    by a portfolio project or this repository), **simulation** (the module's
+    own in-browser demo) or **planned** (no date, no results). Tests enforce
+    that nothing planned carries results;
+  - model: `src/os/asgard-model.ts` (pure): views (`parseView`, `viewArg`;
+    the window argument is `""`, `module` or `module/slug`, with the aliases
+    `topology` and `journal`), counts, journal filters, the YGGDRASIL tree
+    layout and orthogonal edge routing, and the `~/asgard` file tree;
+  - simulations: `src/os/asgard-sim.ts` (pure, seeded, synthetic). Network
+    demos use only documentation ranges (192.0.2.0/24, 198.51.100.0/24,
+    203.0.113.0/24); `isDocumentationIp` is checked by the tests;
+  - views: `AsgardApp.tsx` (overview, header, footer), `ModuleView.tsx`
+    (rail, module page, lazy visualisations), `ExperimentViewer.tsx`,
+    `Yggdrasil.tsx`, and one lazy chunk per module under `viz/`.
+  - Animations run only inside the open module, pause when the window is
+    minimised or the tab hidden (`.asg-paused`, `useTicker`), and stop under
+    reduced motion. Nothing connects to a network or a real host.
+  - Terminal: `asgard`, `asgard --help`, `asgard --modules`,
+    `asgard open <module>`, `asgard topology`, `asgard journal`. The old
+    `homelab` name still opens ASGARD, and saved desktops with a Home Lab
+    window are migrated (`RENAMED_APPS` in `desktop-state.ts`).
 - **Games:** `apps/GamesApp.tsx` launches `SnakeApp` and `MinesApp`. The game
   logic is in `src/os/games.ts`.
 

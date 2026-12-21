@@ -1,5 +1,7 @@
 import { academicDisciplines } from "@/data/education";
 import { disciplineById } from "@/data/engineering";
+import { parseView, viewPath } from "@/os/asgard-model";
+import { ASGARD_EXPERIMENTS } from "@/data/asgard-experiments";
 import { channelById } from "@/os/contact-model";
 import { parseAcademicArg } from "@/os/education-model";
 import { projectPath } from "@/os/project-explorer";
@@ -44,6 +46,9 @@ export function windowChrome(app: string, arg?: string): WindowChrome {
     const c = channelById(arg);
     const icon: Glyph = c?.id === "linkedin" ? "linkedin" : c?.id === "github" ? "github" : c?.id === "card" ? "idcard" : "contact";
     return { icon, accent: c?.accent ?? "green", path: c?.path ?? "~/contact", frame: c?.accent ?? "green" };
+  }
+  if (app === "asgard") {
+    return { icon: "asgard", accent: "green", path: viewPath(parseView(arg ?? "", ASGARD_EXPERIMENTS)) };
   }
   if (app === "project") {
     return { icon: "project", accent: "green", path: arg ? projectPath(arg) : "~/projects", frame: "green" };

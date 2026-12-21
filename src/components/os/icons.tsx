@@ -131,10 +131,15 @@ const paths: Record<Glyph, React.ReactNode> = {
       <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
     </>
   ),
-  homelab: (
+  // ASGARD: a hexagonal emblem around a branching network tree (YGGDRASIL).
+  asgard: (
     <>
-      <path d="M4 4h16v5H4zM4 9h16v5H4zM4 14h16v5H4z" />
-      <path d="M7 6.5h.01M7 11.5h.01M7 16.5h.01M11 6.5h6M11 11.5h6M11 16.5h6" />
+      <path d="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5z" />
+      <path d="M12 18V8.5M12 14.5l-4-2.5V9.5M12 12l4-2.5V8" />
+      <path d="M10.6 18h2.8" />
+      <circle cx="12" cy="7.3" r="1.2" />
+      <circle cx="8" cy="8.3" r="1.2" />
+      <circle cx="16" cy="6.8" r="1.2" />
     </>
   ),
   contact: (

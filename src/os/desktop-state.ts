@@ -28,6 +28,10 @@ import {
 // for the Education app's academic popup.
 export const EPHEMERAL_APPS: ReadonlySet<string> = new Set(["workshop", "engineering", "academic", "channel"]);
 
+/** Apps that were renamed: a saved window of the old id reopens as the new
+ *  one (Home Lab became ASGARD). */
+export const RENAMED_APPS: Readonly<Record<string, string>> = { homelab: "asgard" };
+
 /** Upper bound on restored windows; a larger record is treated as corrupt. */
 export const MAX_WINDOWS = 24;
 
@@ -97,9 +101,19 @@ export function fromRecord(data: unknown, o: RestoreOptions): WMState | null {
   const seen = new Set<string>();
   const singletons = new Set<string>();
   const windows: WindowState[] = [];
+  const renamedId = (id: unknown) => {
+    if (typeof id !== "string") return id;
+    const [app, n] = [id.slice(0, id.lastIndexOf("-")), id.slice(id.lastIndexOf("-") + 1)];
+    return RENAMED_APPS[app] ? `${RENAMED_APPS[app]}-${n}` : id;
+  };
   for (const raw of d.windows as unknown[]) {
     if (!raw || typeof raw !== "object") continue;
-    const w = raw as Record<string, unknown>;
+    const w = { ...(raw as Record<string, unknown>) };
+    if (typeof w.app === "string" && RENAMED_APPS[w.app]) {
+      w.app = RENAMED_APPS[w.app];
+      w.id = renamedId(w.id);
+      if (w.title === "Home Lab") w.title = "ASGARD";
+    }
     const r = w.rect as Record<string, unknown> | undefined;
     if (typeof w.id !== "string" || !/^[a-z]+-\d+$/.test(w.id) || seen.has(w.id)) continue;
     if (typeof w.app !== "string" || !o.isApp(w.app) || EPHEMERAL_APPS.has(w.app)) continue;
@@ -144,7 +158,8 @@ export function fromRecord(data: unknown, o: RestoreOptions): WMState | null {
   // Fit to the current viewport (phone ↔ desktop) with the reducer's own rule.
   state = reduce(state, { type: "viewport", vp: o.vp });
 
-  const wanted = typeof d.focused === "string" ? state.windows.find((w) => w.id === d.focused) : undefined;
+  const focusedId = renamedId(d.focused);
+  const wanted = typeof focusedId === "string" ? state.windows.find((w) => w.id === focusedId) : undefined;
   const focused =
     wanted && !wanted.minimized && wanted.workspace === state.workspace
       ? wanted
